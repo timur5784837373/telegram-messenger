@@ -1022,7 +1022,15 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
    cfg.privatePreview=$('sgPrivatePreview').checked;
    persist();apply();
  }
- ['sgTheme','sgFont','sgNotifications','sgSound','sgPrivatePreview'].forEach(id=>$(id).addEventListener('change',update));
+ ['sgTheme','sgFont','sgSound','sgPrivatePreview'].forEach(id=>$(id).addEventListener('change',update));
+ $('sgNotifications').addEventListener('change',async()=>{
+   if($('sgNotifications').checked){
+     if(!('Notification'in window)){alert('Браузер не поддерживает уведомления.');$('sgNotifications').checked=false;return}
+     const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+     if(permission!=='granted'){$('sgNotifications').checked=false;alert('Разрешение на уведомления не предоставлено.');}
+   }
+   update();
+ });
  $('sgSettingsClose').onclick=()=>modal.classList.remove('show');
  modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show')};
  $('sgSettingsBtn').onclick=()=>{fill();modal.classList.add('show')};
