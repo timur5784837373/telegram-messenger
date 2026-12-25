@@ -455,7 +455,7 @@ sb.auth.getSession().then(({data,error})=>{
    box.scrollTop=box.scrollHeight;
  }
  const previousSelect=selectChat;
- selectChat=function(id){previousSelect(id);if(String(id).startsWith('grp-'))loadGroupMessages(String(id).slice(4));};
+ selectChat=function(id){previousSelect(id);const isGroup=String(id).startsWith('grp-');const chat=chats.find(x=>String(x.id)===String(id));const avatar=$id('headAvatar'),info=$id('profileBtn');if(isGroup){avatar.style.backgroundImage=chat?.avatarUrl?'url("'+chat.avatarUrl+'")':'';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center';avatar.textContent=chat?.avatarUrl?'':(chat?.initial||'👥');info.textContent='⚙';info.title='Настройки группы';loadGroupMessages(String(id).slice(4))}else{avatar.style.backgroundImage='';info.textContent='ⓘ';info.title='Профиль собеседника'}};
  const oldNewBtn=$id('newBtn').onclick;
  $id('newBtn').onclick=()=>openCreateGroup();
  const oldSubmit=$id('composer').onsubmit;
