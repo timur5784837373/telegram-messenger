@@ -55,7 +55,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 .brand{font-size:17px}
 
 .id-search{display:flex;gap:6px;padding:0 12px 10px}.id-search input{min-width:0;flex:1;background:#0f1d30;border:1px solid #31445d;border-radius:20px;padding:10px 12px;color:var(--text);outline:0;font-size:13px}.id-find{background:linear-gradient(145deg,#df5963,#b93449);color:#fff;border-radius:18px;padding:0 13px;font-size:13px;font-weight:650}.id-result{display:none;margin:0 12px 10px;padding:11px;border:1px solid #344a63;background:#192b41;border-radius:12px;font-size:13px}.id-result.show{display:block}.id-result strong{display:block;margin-bottom:3px}.msg-tools{display:flex;justify-content:flex-end;margin-top:3px}.delete-msg{font-size:11px;color:#ff9da4;padding:2px 6px;border-radius:6px}.delete-msg:hover{background:#d94b5522}.msg{position:relative}
-</style></head>
+.message-menu-wrap{position:absolute;left:-30px;top:50%;transform:translateY(-50%);z-index:3}.message-dots{width:26px;height:30px;border-radius:8px;color:#c5d5e5;font-size:19px;display:grid;place-items:center;opacity:.82}.message-dots:hover{background:#ffffff18;color:#fff}.message-menu{display:none;position:absolute;left:25px;top:50%;transform:translateY(-50%);min-width:145px;background:#1b2d45;border:1px solid #40556d;border-radius:10px;padding:5px;box-shadow:0 8px 24px #0007}.message-menu.show{display:block}.message-menu button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:7px;color:#f4f7fb;font-size:13px}.message-menu button:hover{background:#ffffff14}.msg{position:relative;margin-left:28px}.msg.mine{margin-left:28px}@media(max-width:700px){.message-menu-wrap{left:-27px}.message-menu{left:24px}}\n</style></head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button class="iconbtn" id="authBtn" title="Вход / регистрация">⇥</button><button class="iconbtn" id="sidebarProfileBtn" title="Мой профиль">👤</button><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
 <div class="search"><input id="search" placeholder="Поиск чатов" autocomplete="off"></div><div class="id-search"><input id="idSearch" placeholder="Найти человека по ID (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Найти</button></div><div id="idResult" class="id-result"></div>
@@ -84,7 +84,19 @@ function save(){localStorage.setItem('tg_demo_chats',JSON.stringify(chats))}
 function initials(n){return n.trim().slice(0,1).toUpperCase()||'?'}
 function renderList(){let q=$('#search').value.toLowerCase();$('#chatlist').innerHTML='';chats.filter(c=>(filter==='all'||c.kind===filter)&&c.name.toLowerCase().includes(q)).forEach(c=>{let last=c.messages.at(-1);let b=document.createElement('button');b.className='chatrow'+(c.id===active?' active':'');b.innerHTML='<div class="avatar '+c.color+'"></div><div class="chatmeta"><div class="chatline"><span class="chatname"></span><span class="time"></span></div><div class="preview"></div></div>';b.querySelector('.avatar').textContent=c.initial;b.querySelector('.chatname').textContent=c.name;b.querySelector('.time').textContent=last?.time||'';b.querySelector('.preview').textContent=last?.text||'Нет сообщений';b.onclick=()=>selectChat(c.id);$('#chatlist').append(b)})}
 function selectChat(id){active=id;let c=chats.find(x=>x.id===id);if(!c)return;app.classList.add('openchat');$('#headAvatar').textContent=c.initial;$('#headAvatar').className='avatar '+c.color;$('#headName').textContent=c.name;$('#headStatus').textContent=c.status||'был(а) недавно';$('#messageInput').disabled=false;renderMessages();renderList();$('#messageInput').focus()}
-function renderMessages(){let c=chats.find(x=>x.id===active),box=$('#messages');box.innerHTML='';if(!c){box.innerHTML='<div class="empty">Выберите чат, чтобы начать общение</div>';return}let day=document.createElement('div');day.className='day';day.textContent='Сегодня';box.append(day);c.messages.forEach(m=>{let el=document.createElement('div');el.className='msg'+(m.mine?' mine':'');let t=document.createElement('div');t.textContent=m.text;let tm=document.createElement('div');tm.className='msgtime';tm.textContent=m.time+(m.mine?' ✓✓':'');el.append(t,tm);if(m.mine){let tools=document.createElement('div');tools.className='msg-tools';let del=document.createElement('button');del.className='delete-msg';del.type='button';del.textContent='Удалить';del.onclick=()=>{if(!confirm('Удалить это сообщение?'))return;let idx=c.messages.indexOf(m);if(idx>=0)c.messages.splice(idx,1);save();renderMessages();renderList()};tools.append(del);el.append(tools)}box.append(el)});box.scrollTop=box.scrollHeight}
+function addMessageMenu(el, text, deleteAction){
+  const wrap=document.createElement('div');wrap.className='message-menu-wrap';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='message-dots';trigger.textContent='⋮';trigger.title='Действия с сообщением';
+  const menu=document.createElement('div');menu.className='message-menu';
+  const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{menu.classList.remove('show');fn()};menu.append(b)};
+  add('Скопировать',()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>alert('Скопировано')).catch(()=>prompt('Скопируй сообщение:',text));else prompt('Скопируй сообщение:',text)});
+  add('Переслать',()=>{const targets=chats.filter(x=>x.id!==active);if(!targets.length){alert('Сначала создай другой чат.');return}const names=targets.map((x,i)=>(i+1)+'. '+x.name).join('\n');const choice=prompt('Куда переслать? Введи номер чата:\n'+names);const target=targets[Number(choice)-1];if(!target)return;target.messages.push({text:'Переслано: '+text,mine:true,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});save();if(target.id===active)renderMessages();renderList();alert('Переслано в «'+target.name+'»')});
+  if(deleteAction)add('Удалить',deleteAction);
+  trigger.onclick=e=>{e.stopPropagation();document.querySelectorAll('.message-menu.show').forEach(x=>{if(x!==menu)x.classList.remove('show')});menu.classList.toggle('show')};
+  wrap.append(trigger,menu);el.append(wrap);
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.message-menu-wrap'))document.querySelectorAll('.message-menu.show').forEach(x=>x.classList.remove('show'))});
+function renderMessages(){let c=chats.find(x=>x.id===active),box=$('#messages');box.innerHTML='';if(!c){box.innerHTML='<div class="empty">Выберите чат, чтобы начать общение</div>';return}let day=document.createElement('div');day.className='day';day.textContent='Сегодня';box.append(day);c.messages.forEach(m=>{let el=document.createElement('div');el.className='msg'+(m.mine?' mine':'');let t=document.createElement('div');t.textContent=m.text;let tm=document.createElement('div');tm.className='msgtime';tm.textContent=m.time+(m.mine?' ✓✓':'');el.append(t,tm);addMessageMenu(el,m.text,m.mine?()=>{if(!confirm('Удалить это сообщение?'))return;let idx=c.messages.indexOf(m);if(idx>=0)c.messages.splice(idx,1);save();renderMessages();renderList()}:null);box.append(el)});box.scrollTop=box.scrollHeight}
 $('#composer').addEventListener('submit',e=>{e.preventDefault();let input=$('#messageInput'),value=input.value.trim(),c=chats.find(x=>x.id===active);if(!value||!c)return;c.messages.push({text:value,mine:true,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});input.value='';input.style.height='40px';save();renderMessages();renderList()});
 $('#messageInput').addEventListener('input',e=>{e.target.style.height='40px';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});
 function openModal(){$('#newName').value='';$('#modalbg').classList.add('show');$('#newName').focus()}
@@ -126,12 +138,15 @@ $('#idSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('#findById').
 
 /* Supabase Auth + real shared global chat */
 const SB_URL = 'https://krzfgqonubawrjpfmfud.supabase.co';
-const SB_KEY = 'sb_publishable_4IK_YsXenLRXezWlfK_5WA_oPNBFItW';
+const SB_KEY = 'sb_publishable_4IK_YsXenLRXezWlfK_5WA_oPNBF';
 const sb = window.supabase.createClient(SB_URL, SB_KEY);
 let sbUser = null;
 let globalChannel = null;
 const globalChat = {id:'global',name:'Общий чат',initial:'🌐',color:'green',status:'общий чат Snow Global',kind:'groups',messages:[]};
 if (!chats.some(x=>x.id==='global')) { chats.unshift(globalChat); save(); }
+renderList();
+active='global';
+selectChat('global');
 const baseSelectChat = selectChat;
 selectChat = function(id){ baseSelectChat(id); if(id==='global') loadGlobalMessages(); };
 function setAuthStatus(s){ $('#authStatus').textContent=s; }
@@ -191,7 +206,7 @@ function renderGlobalMessages(rows){
     const body=document.createElement('div');body.textContent=m.body;
     const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
     el.append(who,body,tm);
-    if(m.user_id===sbUser?.id){const tools=document.createElement('div');tools.className='msg-tools';const del=document.createElement('button');del.className='delete-msg';del.textContent='Удалить';del.onclick=async()=>{const {error}=await sb.from('global_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadGlobalMessages()};tools.append(del);el.append(tools)}
+    addMessageMenu(el,m.body,m.user_id===sbUser?.id?async()=>{if(!confirm('Удалить это сообщение?'))return;const {error}=await sb.from('global_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadGlobalMessages()}:null);
     box.append(el);
   });
   box.scrollTop=box.scrollHeight;
