@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17263a"><title>Snow Global — Новогодний мессенджер</title>
 <style>
 :root{--blue:#229ed9;--bg:#dfe7ed;--panel:#fff;--text:#17212b;--muted:#707d8a;--line:#e7edf1;--hover:#f1f5f8;--bubble:#effdde;--incoming:#fff;--shadow:0 2px 12px #20304012}
@@ -749,4 +749,19 @@ sb.auth.getSession().then(({data,error})=>{
 })();
 </script>
 
-</body></html>
+
+<script>
+/* Snow Global: always check the published page instead of relying on an old WebView cache. */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .then(registration => registration.update())
+    .catch(error => console.warn('Обновление приложения недоступно:', error));
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!sessionStorage.getItem('snow-global-sw-reloaded')) {
+      sessionStorage.setItem('snow-global-sw-reloaded', '1');
+      location.reload();
+    }
+  });
+}
+</script>
+\n</body></html>
