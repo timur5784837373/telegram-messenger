@@ -568,7 +568,7 @@ sb.auth.getSession().then(({data,error})=>{
    const hiddenSet=getHidden();const visible=chats.filter(c=>!hiddenSet.has(String(c.id))&&(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
    document.querySelectorAll('#chatlist .chatrow').forEach((row,index)=>{
      if(row.querySelector('.chat-delete'))return;
-     const item=visible[index];if(!item||item.id==='global'||item.id==='saved')return;
+     const item=visible[index];if(!item)return;row.dataset.chatId=String(item.id);if(item.id==='global'||item.id==='saved')return;
      const del=document.createElement('span');
      del.className='chat-delete';del.dataset.chatId=String(item.id);del.textContent='×';del.title='Удалить чат';del.setAttribute('role','button');del.setAttribute('aria-label','Удалить чат');del.tabIndex=0;
      const remove=async e=>{
@@ -697,12 +697,12 @@ document.addEventListener('click',async e=>{
  style.textContent='.chat-delete{display:none!important}#chatLongMenu{position:fixed;z-index:30;display:none;min-width:170px;padding:6px;background:#1b2d45;border:1px solid #40556d;border-radius:12px;box-shadow:0 10px 30px #0008}#chatLongMenu.show{display:block}#chatLongMenu button{display:block;width:100%;padding:11px 13px;text-align:left;border-radius:8px;color:#fff;font-size:14px}#chatLongMenu button:hover{background:#ffffff16}#chatLongMenu .danger{color:#ff9da4}';
  document.head.append(style);
  const menu=document.createElement('div');menu.id='chatLongMenu';
- menu.innerHTML='<button type="button" class="danger">Удалить чат</button>';
+ menu.innerHTML='<button type="button" class="danger" id="chatMenuDelete">Удалить чат</button><button type="button" id="chatMenuMute">Заглушить общий чат</button>';
  document.body.append(menu);
  let timer=null,target=null,suppressClick=false;
  const close=()=>{menu.classList.remove('show');target=null};
  const open=(row,x,y)=>{
-   target=row;menu.style.left=Math.max(8,Math.min(x,innerWidth-185))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-65))+'px';menu.classList.add('show');suppressClick=true;
+   target=row;const id=row.dataset.chatId||row.querySelector('.chat-delete')?.dataset.chatId||'';const isGlobal=id==='global'||row.querySelector('.chatname')?.textContent==='Общий чат';menu.querySelector('#chatMenuDelete').style.display=isGlobal?'none':'block';menu.querySelector('#chatMenuMute').style.display=isGlobal?'block':'none';menu.querySelector('#chatMenuMute').textContent=localStorage.getItem('sg_global_muted')==='1'?'Включить звук общего чата':'Заглушить общий чат';menu.style.left=Math.max(8,Math.min(x,innerWidth-185))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-95))+'px';menu.classList.add('show');suppressClick=true;
  };
  document.addEventListener('pointerdown',e=>{
    const row=e.target.closest('#chatlist .chatrow');
@@ -721,10 +721,30 @@ document.addEventListener('click',async e=>{
    if(menu.classList.contains('show'))close();
    if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}
  },true);
- menu.querySelector('button').addEventListener('click',()=>{
+ menu.querySelector('#chatMenuDelete').addEventListener('click',async e=>{
+   e.preventDefault();e.stopPropagation();
    if(!target)return;
-   const del=target.querySelector('.chat-delete');
-   close();if(del)del.click();
+   const id=target.dataset.chatId||target.querySelector('.chat-delete')?.dataset.chatId;
+   const item=chats.find(c=>String(c.id)===String(id));
+   if(!id||!item||id==='global'||id==='saved'){close();return}
+   if(!confirm('Удалить чат «'+item.name+'»?'))return;
+   if(String(id).startsWith('grp-')&&sbUser){
+     const {error}=await sb.from('group_members').delete().eq('group_id',String(id).slice(4)).eq('user_id',sbUser.id);
+     if(error){alert('Не удалось покинуть группу: '+error.message);return}
+   }
+   const hidden=getHidden();hidden.add(String(id));localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
+   const idx=chats.findIndex(c=>String(c.id)===String(id));if(idx>=0)chats.splice(idx,1);
+   save();
+   if(String(active)===String(id)){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
+   close();renderList();
+ });
+ menu.querySelector('#chatMenuMute').addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();
+   const muted=localStorage.getItem('sg_global_muted')==='1';
+   localStorage.setItem('sg_global_muted',muted?'0':'1');
+   if(active==='global')$('#headStatus').textContent=muted?'Общий чат':'Общий чат · без уведомлений';
+   close();if(target)open(target,8,8);
+   setTimeout(close,1300);
  });
 })();
 </script>
