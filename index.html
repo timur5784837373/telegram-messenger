@@ -764,4 +764,124 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-\n</body></html>
+\n
+<script>
+/* Snow Global: reliable live updates + unread counters + optional browser notifications */
+(()=>{
+ const style=document.createElement('style');
+ style.textContent=`
+ .chatrow .sg-unread{margin-left:auto;flex:none;min-width:21px;padding:2px 6px;border-radius:12px;background:#d94b55;color:#fff;text-align:center;font-size:11px;font-weight:750}
+ #sgNotifyBtn{position:relative;width:34px;height:34px;border-radius:10px;background:#243b55;color:#f6d88c;font-size:17px}
+ #sgNotifyBtn .sg-bell-count{position:absolute;right:-5px;top:-6px;min-width:16px;padding:1px 4px;border-radius:10px;background:#d94b55;color:white;font-size:10px}
+ #sgToast{position:fixed;z-index:60;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:min(90vw,360px);padding:11px 15px;border:1px solid #ffffff24;border-radius:12px;background:#1b2d45;color:#fff;box-shadow:0 8px 28px #0006;font-size:13px;transition:.2s}
+ #sgToast.show{opacity:1;transform:translate(-50%,0)}
+ @media(max-width:700px){#sgToast{bottom:calc(18px + env(safe-area-inset-bottom))}}
+ `;
+ document.head.append(style);
+ const top=document.querySelector('.sidebar .top');
+ if(top&&!document.getElementById('sgNotifyBtn')){
+   const b=document.createElement('button');b.type='button';b.id='sgNotifyBtn';b.title='Уведомления';b.setAttribute('aria-label','Включить уведомления');b.textContent='♧';
+   b.onclick=async()=>{
+     if(!('Notification'in window)){toast('Браузер не поддерживает уведомления');return}
+     if(Notification.permission==='granted'){toast('Уведомления уже включены');return}
+     const p=await Notification.requestPermission();toast(p==='granted'?'Уведомления включены':'Разрешение не предоставлено');
+   };
+   const auth=document.getElementById('authBtn');top.insertBefore(b,auth||null);
+ }
+ const toastBox=document.createElement('div');toastBox.id='sgToast';document.body.append(toastBox);
+ let toastTimer;function toast(t){toastBox.textContent=t;toastBox.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastBox.classList.remove('show'),2600)}
+ const userKey=()=>sbUser?.id||'guest';
+ const key=()=> 'sg_unread_v2_'+userKey();
+ const readKey=()=> 'sg_read_v2_'+userKey();
+ let counts={},reads={},bootedFor='';
+ const loadState=()=>{
+   try{counts=JSON.parse(localStorage.getItem(key())||'{}');reads=JSON.parse(localStorage.getItem(readKey())||'{}')}catch(e){counts={};reads={}}
+ };
+ const saveState=()=>{localStorage.setItem(key(),JSON.stringify(counts));localStorage.setItem(readKey(),JSON.stringify(reads))};
+ const baseTime=()=>{
+   const k=readKey()+'_base';let v=Number(localStorage.getItem(k)||0);
+   if(!v){v=Date.now();localStorage.setItem(k,String(v))}
+   return new Date(v).toISOString();
+ };
+ const stamp=id=>reads[id]||baseTime();
+ const total=()=>Object.values(counts).reduce((a,b)=>a+(Number(b)||0),0);
+ function paint(){
+   document.querySelectorAll('#chatlist .chatrow').forEach(row=>{
+     const title=row.querySelector('.chatname')?.textContent||'';
+     const item=chats.find(c=>c.name===title && (c.id===active||row.classList.contains('active'))) || chats.find(c=>c.name===title);
+     if(!item)return;
+     let badge=row.querySelector('.sg-unread');
+     const n=Number(counts[item.id]||0);
+     if(n>0){if(!badge){badge=document.createElement('span');badge.className='sg-unread';row.append(badge)}badge.textContent=n>99?'99+':String(n)}
+     else badge?.remove();
+   });
+   const b=document.getElementById('sgNotifyBtn');if(b){let n=b.querySelector('.sg-bell-count');if(total()>0){if(!n){n=document.createElement('span');n.className='sg-bell-count';b.append(n)}n.textContent=total()>99?'99+':String(total())}else n?.remove()}
+ }
+ const oldRender=renderList;
+ renderList=function(){oldRender();paint()};
+ const oldSelect=selectChat;
+ selectChat=function(id){
+   oldSelect(id);
+   if(!id)return;
+   counts[id]=0;reads[id]=new Date().toISOString();saveState();paint();
+ };
+ function receive(id,row,body){
+   if(!sbUser||!row||row.user_id===sbUser.id||row.sender_id===sbUser.id)return;
+   const when=Date.parse(row.created_at||'');
+   if(Number.isFinite(when)&&when<=Date.parse(stamp(id)))return;
+   if(active===id){reads[id]=new Date().toISOString();counts[id]=0;saveState();return}
+   counts[id]=(Number(counts[id])||0)+1;saveState();paint();
+   const title=chats.find(c=>c.id===id)?.name||'Новое сообщение';
+   toast(title+': '+String(body||row.body||'Новое сообщение').slice(0,90));
+   if('Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden'){
+     try{new Notification(title,{body:String(body||row.body||'Новое сообщение').slice(0,120),tag:'sg-'+id})}catch(e){}
+   }
+ }
+ async function initialUnread(){
+   if(!sbUser)return;
+   const since=baseTime();
+   const g=await sb.from('global_messages').select('id,user_id,created_at').gt('created_at',stamp('global')).neq('user_id',sbUser.id).limit(200);
+   if(!g.error)counts.global=(g.data||[]).length;
+   const p=await sb.from('private_messages').select('id,sender_id,recipient_id,created_at').eq('recipient_id',sbUser.id).gt('created_at',since).limit(500);
+   if(!p.error){
+     for(const m of p.data||[]){const id='dm-'+m.sender_id;if(Date.parse(m.created_at)>Date.parse(stamp(id)))counts[id]=(counts[id]||0)+1}
+   }
+   const memberships=await sb.from('group_members').select('group_id').eq('user_id',sbUser.id);
+   if(!memberships.error){
+     const ids=(memberships.data||[]).map(x=>x.group_id);
+     if(ids.length){
+       const gr=await sb.from('group_messages').select('id,group_id,user_id,created_at').in('group_id',ids).gt('created_at',since).neq('user_id',sbUser.id).limit(500);
+       if(!gr.error)for(const m of gr.data||[]){const id='grp-'+m.group_id;if(Date.parse(m.created_at)>Date.parse(stamp(id)))counts[id]=(counts[id]||0)+1}
+     }
+   }
+   saveState();paint();
+ }
+ function start(){
+   if(!sbUser||bootedFor===sbUser.id)return;
+   bootedFor=sbUser.id;loadState();initialUnread();
+   sb.channel('sg-live-global-unread').on('postgres_changes',{event:'INSERT',schema:'public',table:'global_messages'},p=>receive('global',p.new,p.new?.body)).subscribe();
+   sb.channel('sg-live-private-unread').on('postgres_changes',{event:'INSERT',schema:'public',table:'private_messages',filter:'recipient_id=eq.'+sbUser.id},p=>{
+     const m=p.new;receive('dm-'+m.sender_id,m,m.body);
+   }).subscribe();
+   sb.channel('sg-live-group-unread').on('postgres_changes',{event:'INSERT',schema:'public',table:'group_messages'},async p=>{
+     const m=p.new;if(!m||m.user_id===sbUser.id)return;
+     const member=await sb.from('group_members').select('group_id').eq('group_id',m.group_id).eq('user_id',sbUser.id).maybeSingle();
+     if(!member.error&&member.data)receive('grp-'+m.group_id,m,m.body);
+   }).subscribe();
+ }
+ if(sbUser){start()}else{
+   sb.auth.getSession().then(({data})=>{if(data.session?.user){sbUser=data.session.user;start()}});
+ }
+ sb.auth.onAuthStateChange((_event,session)=>{
+   if(session?.user){sbUser=session.user;bootedFor='';start()}
+   else{bootedFor='';counts={};reads={};paint()}
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sbUser){
+   if(active==='global')loadGlobalMessages();
+   else if(String(active).startsWith('dm-'))loadPrivateMessages(String(active).slice(3));
+   else if(String(active).startsWith('grp-'))loadGroupMessages(String(active).slice(4));
+ }});
+})();
+</script>
+
+</body></html>
