@@ -181,8 +181,13 @@ let globalChannel = null;
 const globalChat = {id:'global',name:'Общий чат',initial:'🌐',color:'green',status:'общий чат Snow Global',kind:'groups',messages:[]};
 if (!chats.some(x=>x.id==='global')) { chats.unshift(globalChat); save(); }
 renderList();
-active='global';
-selectChat('global');
+// При открытии сайта показываем список чатов, а не открываем общий чат автоматически.
+active='';
+$('#messageInput').disabled=true;
+$('#headAvatar').textContent='❄';
+$('#headName').textContent='Snow Global';
+$('#headStatus').textContent='Выберите чат слева';
+$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>';
 const baseSelectChat = selectChat;
 selectChat = function(id){ baseSelectChat(id); if(id==='global') loadGlobalMessages(); };
 function setAuthStatus(s){ $('#authStatus').textContent=s; }
