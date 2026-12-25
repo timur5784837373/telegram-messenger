@@ -613,4 +613,44 @@ sb.auth.getSession().then(({data,error})=>{
 })();
 </script>
 
+
+<script>
+/* Long-press a chat to open its actions menu. */
+(()=>{
+ const style=document.createElement('style');
+ style.textContent='.chat-delete{display:none!important}#chatLongMenu{position:fixed;z-index:30;display:none;min-width:170px;padding:6px;background:#1b2d45;border:1px solid #40556d;border-radius:12px;box-shadow:0 10px 30px #0008}#chatLongMenu.show{display:block}#chatLongMenu button{display:block;width:100%;padding:11px 13px;text-align:left;border-radius:8px;color:#fff;font-size:14px}#chatLongMenu button:hover{background:#ffffff16}#chatLongMenu .danger{color:#ff9da4}';
+ document.head.append(style);
+ const menu=document.createElement('div');menu.id='chatLongMenu';
+ menu.innerHTML='<button type="button" class="danger">Удалить чат</button>';
+ document.body.append(menu);
+ let timer=null,target=null,suppressClick=false;
+ const close=()=>{menu.classList.remove('show');target=null};
+ const open=(row,x,y)=>{
+   target=row;menu.style.left=Math.max(8,Math.min(x,innerWidth-185))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-65))+'px';menu.classList.add('show');suppressClick=true;
+ };
+ document.addEventListener('pointerdown',e=>{
+   const row=e.target.closest('#chatlist .chatrow');
+   if(!row||e.target.closest('#chatLongMenu'))return;
+   clearTimeout(timer);
+   const x=e.clientX,y=e.clientY;
+   timer=setTimeout(()=>open(row,x,y),550);
+ },{passive:true});
+ ['pointerup','pointercancel','pointermove'].forEach(type=>document.addEventListener(type,()=>clearTimeout(timer),{passive:true}));
+ document.addEventListener('contextmenu',e=>{
+   const row=e.target.closest('#chatlist .chatrow');if(!row)return;
+   e.preventDefault();clearTimeout(timer);open(row,e.clientX,e.clientY);
+ });
+ document.addEventListener('click',e=>{
+   if(e.target.closest('#chatLongMenu'))return;
+   if(menu.classList.contains('show'))close();
+   if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}
+ },true);
+ menu.querySelector('button').addEventListener('click',()=>{
+   if(!target)return;
+   const del=target.querySelector('.chat-delete');
+   close();if(del)del.click();
+ });
+})();
+</script>
+
 </body></html>
