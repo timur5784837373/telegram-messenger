@@ -999,10 +999,7 @@ if ('serviceWorker' in navigator) {
  $('#sgiClose').onclick=()=>profileInfo.classList.remove('show');profileInfo.onclick=e=>{if(e.target===profileInfo)profileInfo.classList.remove('show')};
  const groupPanel=document.getElementById('groupPanel');
  if(groupPanel&&!document.getElementById('sgGroupDescription')){
-   const input=document.createElement('textarea');input.id='sgGroupDescription';input.maxLength=240;input.placeholder='Описание группы (необязательно)';
-   groupPanel.querySelector('#sgGroupName').after(input);
-   const create=groupPanel.querySelector('#sgGroupCreate'),original=create.onclick;
-   create.onclick=async function(){const description=input.value.trim();await original.call(this);if(String(active).startsWith('grp-')&&description){const id=String(active).slice(4);const {error}=await sb.from('chat_groups').update({description}).eq('id',id).eq('created_by',sbUser.id);if(error)alert('Группа создана, но описание не сохранилось: '+error.message)}input.value=''};
+   
  }
  sb.auth.onAuthStateChange((_event,session)=>{if(session?.user){setTimeout(()=>syncProfile().catch(e=>console.warn('Профиль:',e.message)),700)}});
  if(sbUser)syncProfile().catch(e=>console.warn('Профиль:',e.message));
