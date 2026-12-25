@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17263a"><title>Telegram — Новогодний мессенджер</title>
+<meta name="theme-color" content="#17263a"><title>Snow Global — Новогодний мессенджер</title>
 <style>
 :root{--blue:#229ed9;--bg:#dfe7ed;--panel:#fff;--text:#17212b;--muted:#707d8a;--line:#e7edf1;--hover:#f1f5f8;--bubble:#effdde;--incoming:#fff;--shadow:0 2px 12px #20304012}
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden}body.dark{--bg:#0e1621;--panel:#17212b;--text:#f2f5f7;--muted:#9eacb8;--line:#263442;--hover:#202d3a;--bubble:#2b5278;--incoming:#182533;--shadow:0 2px 14px #0004}
@@ -46,21 +46,36 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 @keyframes softSnow{from{background-position:0 -220px}to{background-position:0 220px}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 
+
+.profile-modal textarea{width:100%;resize:vertical;min-height:74px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--hover);color:var(--text);outline:0;margin:6px 0 14px;font:inherit}
+.profile-top{display:flex;align-items:center;gap:14px;margin-bottom:20px}.profile-avatar{width:64px;height:64px;font-size:23px;background:linear-gradient(145deg,#e1bd70,#b94a55);overflow:hidden}.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-idrow{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--hover);gap:10px}
+.secondary{padding:9px 12px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:var(--hover)}
+.profile-actions{flex-wrap:wrap}.profile-note{margin-top:12px;line-height:1.45}
+.brand{font-size:17px}
 </style></head>
 <body><div class="app" id="app">
-<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Telegram</div><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
+<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
 <div class="search"><input id="search" placeholder="Поиск" autocomplete="off"></div>
 <div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button></div>
 <div class="chatlist" id="chatlist"></div></aside>
-<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Профиль">⋮</button></header>
+<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Мой профиль">👤</button></header>
 <section class="messages" id="messages"><div class="empty">Выберите чат, чтобы начать общение</div></section>
 <div class="composerwrap"><form class="composer" id="composer"><button class="iconbtn" type="button" id="attachBtn" title="Прикрепить файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение..." disabled></textarea><button class="send" type="submit" title="Отправить">➤</button></form></div>
 </main><button class="fab" id="fab" title="Новое сообщение">✎</button></div>
 <div class="modalbg" id="modalbg"><div class="modal"><h2 id="modalTitle">Новое сообщение</h2><label class="muted" for="newName">Имя собеседника или группы</label><input id="newName" maxlength="40" placeholder="Например, Алексей"><div class="modalactions"><button id="cancelModal">Отмена</button><button class="primary" id="createChat">Создать чат</button></div></div></div>
 <input type="file" id="fileInput" hidden>
+<div class="modalbg" id="profileModal"><div class="modal profile-modal">
+ <div class="profile-top"><div class="avatar profile-avatar" id="profilePreview">S</div><div><h2 style="margin:0">Мой профиль</h2><div class="muted">Snow Global</div></div></div>
+ <label class="muted" for="profileName">Имя</label><input id="profileName" maxlength="32" placeholder="Как вас называть">
+ <label class="muted" for="profileBio">Описание</label><textarea id="profileBio" maxlength="160" placeholder="Расскажите немного о себе" rows="3"></textarea>
+ <div class="profile-idrow"><div><div class="muted">Ваш ID</div><strong id="profileId">SG-000000</strong></div><button class="secondary" id="copyProfileId">Копировать</button></div>
+ <input type="file" id="avatarUpload" accept="image/*" hidden><div class="modalactions profile-actions"><button id="chooseAvatar" class="secondary">Изменить аватар</button><button id="closeProfile">Закрыть</button><button class="primary" id="saveProfile">Сохранить</button></div>
+ <div class="muted profile-note">Профиль пока сохраняется на этом устройстве. Для видимости другим пользователям потребуется подключить сервер и базу данных.</div>
+</div></div>
 <script>
 const $=s=>document.querySelector(s), app=$('#app');
-const seed=[{id:'saved',name:'Избранное',initial:'★',color:'purple',status:'личное пространство',kind:'personal',messages:[{text:'Здесь можно сохранять важные сообщения и заметки.',mine:false,time:'09:41'}]},{id:'welcome',name:'Telegram',initial:'T',color:'green',status:'сервисные сообщения',kind:'personal',messages:[{text:'Добро пожаловать! Это стартовый интерфейс нового мессенджера.',mine:false,time:'09:42'}]},{id:'team',name:'Команда',initial:'К',color:'orange',status:'группа',kind:'groups',messages:[{text:'Здесь появится ваш групповой чат.',mine:false,time:'09:43'}]}];
+const seed=[{id:'saved',name:'Избранное',initial:'★',color:'purple',status:'личное пространство',kind:'personal',messages:[{text:'Здесь можно сохранять важные сообщения и заметки.',mine:false,time:'09:41'}]},{id:'welcome',name:'Snow Global',initial:'S',color:'green',status:'сервисные сообщения',kind:'personal',messages:[{text:'Добро пожаловать в Snow Global!',mine:false,time:'09:42'}]},{id:'team',name:'Команда',initial:'К',color:'orange',status:'группа',kind:'groups',messages:[{text:'Здесь появится ваш групповой чат.',mine:false,time:'09:43'}]}];
 let chats=JSON.parse(localStorage.getItem('tg_demo_chats')||'null')||seed, active=chats[0]?.id||null, filter='all';
 function save(){localStorage.setItem('tg_demo_chats',JSON.stringify(chats))}
 function initials(n){return n.trim().slice(0,1).toUpperCase()||'?'}
@@ -76,4 +91,17 @@ $('#search').oninput=renderList;document.querySelectorAll('.filter').forEach(b=>
 $('#backBtn').onclick=()=>app.classList.remove('openchat');$('#menuBtn').onclick=()=>document.body.classList.toggle('dark');$('#profileBtn').onclick=()=>{document.body.classList.toggle('dark')};
 $('#attachBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=()=>{let f=$('#fileInput').files[0];if(f)$('#messageInput').value+='[Файл: '+f.name+'] ';};
 renderList();if(active)selectChat(active);
+const PROFILE_KEY='snow_global_profile_v1';
+function makeProfileId(){return 'SG-'+Math.random().toString(36).slice(2,8).toUpperCase()}
+let profile=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null')||{name:'Пользователь',bio:'',id:makeProfileId(),avatar:''};
+function renderProfilePreview(){let p=$('#profilePreview');p.innerHTML='';if(profile.avatar){let img=document.createElement('img');img.src=profile.avatar;p.append(img)}else p.textContent=initials(profile.name||'S');}
+function openProfile(){ $('#profileName').value=profile.name||'';$('#profileBio').value=profile.bio||'';$('#profileId').textContent=profile.id;renderProfilePreview();$('#profileModal').classList.add('show');}
+$('#profileBtn').onclick=openProfile;
+$('#closeProfile').onclick=()=>$('#profileModal').classList.remove('show');
+$('#profileModal').onclick=e=>{if(e.target.id==='profileModal')$('#profileModal').classList.remove('show')};
+$('#chooseAvatar').onclick=()=>$('#avatarUpload').click();
+$('#avatarUpload').onchange=()=>{let file=$('#avatarUpload').files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Выберите изображение.');return}if(file.size>3*1024*1024){alert('Размер аватарки должен быть до 3 МБ.');return}let reader=new FileReader();reader.onload=()=>{profile.avatar=reader.result;renderProfilePreview()};reader.readAsDataURL(file)};
+$('#saveProfile').onclick=()=>{let name=$('#profileName').value.trim();if(!name){alert('Введите имя.');return}profile.name=name;profile.bio=$('#profileBio').value.trim();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));$('#profileModal').classList.remove('show');};
+$('#copyProfileId').onclick=()=>{let id=profile.id;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(id).then(()=>alert('ID скопирован: '+id)).catch(()=>alert('Ваш ID: '+id));else alert('Ваш ID: '+id)};
+
 </script></body></html>
