@@ -439,4 +439,63 @@ sb.auth.getSession().then(({data,error})=>{
  const channel=sb.channel('snow-global-groups-live').on('postgres_changes',{event:'*',schema:'public',table:'group_messages'},payload=>{if(String(active)==='grp-'+payload.new?.group_id||String(active)==='grp-'+payload.old?.group_id)loadGroupMessages(String(active).slice(4))}).subscribe();
 })();
 
+
+</script>
+<script>
+/* Independent auth recovery: works even if the main app script stops early. */
+(async function(){
+  const status=document.getElementById('authStatus');
+  const signIn=document.getElementById('authSignIn');
+  const signUp=document.getElementById('authSignUp');
+  const close=document.getElementById('authClose');
+  const modal=document.getElementById('authModal');
+  const email=document.getElementById('authEmail');
+  const password=document.getElementById('authPassword');
+  const setStatus=(message)=>{if(status)status.textContent=message};
+  function loadScript(src){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error('Не удалось загрузить библиотеку авторизации'));
+      document.head.appendChild(script);
+    });
+  }
+  try{
+    if(!window.supabase?.createClient){
+      try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');}
+      catch(e){await loadScript('https://unpkg.com/@supabase/supabase-js@2');}
+    }
+    if(!window.supabase?.createClient)throw new Error('Библиотека Supabase не загрузилась. Проверь интернет и обнови страницу.');
+    const client=window.supabase.createClient('https://krzfgqonubawrjpfmfud.supabase.co','sb_publishable_4IK_YsXenLRXezWlfK_5WA_oPNBF');
+    const run=async(button,action)=>{
+      if(!button)return;
+      button.onclick=async()=>{
+        const mail=email?.value.trim(),pass=password?.value||'';
+        if(!mail||!pass){setStatus('Введите электронную почту и пароль.');return}
+        if(action==='signup'&&pass.length<6){setStatus('Пароль должен содержать минимум 6 символов.');return}
+        signIn.disabled=true;signUp.disabled=true;
+        setStatus(action==='signup'?'Создаём аккаунт…':'Проверяем данные…');
+        try{
+          const result=action==='signup'
+            ?await client.auth.signUp({email:mail,password:pass})
+            :await client.auth.signInWithPassword({email:mail,password:pass});
+          if(result.error)throw result.error;
+          if(action==='signup'&&!result.data.session){
+            setStatus('Аккаунт создан. Подтверди почту по письму, затем войди.');
+          }else{
+            setStatus(action==='signup'?'Аккаунт создан. Открываем мессенджер…':'Вход выполнен. Открываем мессенджер…');
+            if(modal)modal.classList.remove('show');
+            setTimeout(()=>window.location.reload(),500);
+          }
+        }catch(error){setStatus((action==='signup'?'Ошибка регистрации: ':'Ошибка входа: ')+(error?.message||String(error)))}
+        finally{signIn.disabled=false;signUp.disabled=false}
+      };
+    };
+    await run(signIn,'signin');await run(signUp,'signup');
+    if(close)close.onclick=()=>modal?.classList.remove('show');
+    setStatus('Авторизация готова. Введите почту и пароль.');
+  }catch(error){
+    setStatus('Ошибка запуска авторизации: '+(error?.message||String(error)));
+    if(signIn)signIn.disabled=true;if(signUp)signUp.disabled=true;
+  }
+})();
 </script></body></html>
