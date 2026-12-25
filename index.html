@@ -2,12 +2,50 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#229ed9"><title>Telegram — Messenger</title>
+<meta name="theme-color" content="#17263a"><title>Telegram — Новогодний мессенджер</title>
 <style>
 :root{--blue:#229ed9;--bg:#dfe7ed;--panel:#fff;--text:#17212b;--muted:#707d8a;--line:#e7edf1;--hover:#f1f5f8;--bubble:#effdde;--incoming:#fff;--shadow:0 2px 12px #20304012}
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden}body.dark{--bg:#0e1621;--panel:#17212b;--text:#f2f5f7;--muted:#9eacb8;--line:#263442;--hover:#202d3a;--bubble:#2b5278;--incoming:#182533;--shadow:0 2px 14px #0004}
 button,input{font:inherit}button{border:0;cursor:pointer;color:inherit;background:none}.app{height:100dvh;max-width:1440px;margin:auto;display:grid;grid-template-columns:380px minmax(0,1fr);background:var(--panel);box-shadow:var(--shadow)}.sidebar{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.top{height:64px;display:flex;align-items:center;gap:12px;padding:0 16px}.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px}.iconbtn:hover,.chatrow:hover{background:var(--hover)}.brand{font-weight:700;font-size:18px;flex:1}.search{padding:0 12px 12px}.search input{width:100%;border:0;outline:0;background:var(--hover);border-radius:24px;padding:11px 16px;color:var(--text)}.filters{display:flex;padding:0 12px 8px;gap:6px}.filter{padding:7px 12px;border-radius:18px;color:var(--muted);font-size:13px}.filter.active{background:#229ed91b;color:var(--blue);font-weight:600}.chatlist{overflow:auto;flex:1;padding:2px 6px}.chatrow{width:100%;display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;text-align:left}.chatrow.active{background:#229ed91c}.avatar{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:650;font-size:17px;background:linear-gradient(145deg,#65b9e8,#387ec3);position:relative}.avatar.green{background:linear-gradient(145deg,#72c7a2,#269b77)}.avatar.orange{background:linear-gradient(145deg,#f3b46b,#d87548)}.avatar.purple{background:linear-gradient(145deg,#b29be9,#7658c7)}.chatmeta{min-width:0;flex:1}.chatline{display:flex;justify-content:space-between;gap:8px}.chatname{font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.time,.preview{font-size:12px;color:var(--muted)}.preview{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.unread{background:var(--blue);color:#fff;border-radius:14px;min-width:20px;text-align:center;padding:1px 6px;font-size:11px}.main{display:flex;flex-direction:column;min-width:0;background:var(--bg);position:relative}.chathead{height:64px;background:var(--panel);display:flex;align-items:center;padding:0 18px;gap:12px;border-bottom:1px solid var(--line)}.headinfo{flex:1;min-width:0}.headname{font-weight:650}.status{font-size:12px;color:var(--muted)}.messages{flex:1;overflow:auto;padding:22px max(5%,24px);display:flex;flex-direction:column;gap:9px;background:radial-gradient(ellipse at 30% 20%,#cde4ef55,transparent 55%),var(--bg)}body.dark .messages{background:radial-gradient(ellipse at 30% 20%,#18304466,transparent 55%),var(--bg)}.day{text-align:center;margin:4px auto 12px;background:#8195a544;color:var(--text);font-size:12px;border-radius:14px;padding:4px 12px}.msg{max-width:min(72%,600px);padding:8px 11px 6px;border-radius:12px;background:var(--incoming);box-shadow:0 1px 1px #0001;align-self:flex-start;overflow-wrap:anywhere}.msg.mine{align-self:flex-end;background:var(--bubble)}.msgtime{font-size:10px;color:var(--muted);text-align:right;margin:3px 0 0 18px}.composerwrap{padding:10px 18px 16px;background:var(--bg)}.composer{display:flex;align-items:flex-end;gap:8px;background:var(--panel);border-radius:14px;padding:7px 9px;box-shadow:var(--shadow)}.composer textarea{resize:none;max-height:120px;min-height:40px;flex:1;border:0;outline:0;background:transparent;color:var(--text);padding:10px 4px}.send{width:42px;height:42px;border-radius:50%;background:var(--blue);color:white;font-size:19px}.empty{height:100%;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px}.mobileback{display:none}.fab{position:absolute;bottom:90px;right:24px;width:54px;height:54px;border-radius:50%;background:var(--blue);color:#fff;font-size:25px;box-shadow:var(--shadow)}.modalbg{position:fixed;inset:0;background:#0007;display:none;place-items:center;padding:18px;z-index:5}.modalbg.show{display:grid}.modal{width:min(420px,100%);background:var(--panel);color:var(--text);border-radius:16px;padding:22px;box-shadow:0 12px 50px #0004}.modal h2{margin:0 0 16px}.modal input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--hover);color:var(--text);outline:0;margin:6px 0 14px}.primary{background:var(--blue);color:white;padding:10px 16px;border-radius:10px;font-weight:600}.muted{color:var(--muted);font-size:13px}.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 @media(max-width:700px){.app{display:block}.sidebar,.main{position:absolute;inset:0}.main{display:none}.app.openchat .sidebar{display:none}.app.openchat .main{display:flex}.mobileback{display:grid}.top{height:58px}.chathead{height:58px}.messages{padding:16px 12px}.composerwrap{padding:8px 9px max(10px,env(safe-area-inset-bottom))}.msg{max-width:86%}.fab{right:18px;bottom:82px}.filters{overflow:auto}.filter{white-space:nowrap}}
+
+/* NEW YEAR THEME — lightweight CSS-only decoration */
+:root{--blue:#d94b55;--bg:#101b2c;--panel:#17263a;--text:#f4f7fb;--muted:#a9b8cb;--line:#2b3b50;--hover:#22364d;--bubble:#244a55;--incoming:#1c3046;--shadow:0 3px 18px #02091655}
+body{background:radial-gradient(ellipse at 50% -20%,#31577b 0,transparent 58%),#0d1728;color:var(--text)}
+.app{background:var(--panel);border:1px solid #ffffff12}
+.sidebar,.chathead{background:linear-gradient(180deg,#1b2d45,#17263a)}
+.brand{color:#f6d88c;letter-spacing:.2px}
+.brand::before{content:"❄ ";color:#a9dfff}
+.top{border-bottom:1px solid #ffffff0b}
+.search input{background:#0f1d30;border:1px solid #31445d}
+.filter.active{background:#d94b5522;color:#ff9da4}
+.chatrow.active{background:#d94b5520;box-shadow:inset 3px 0 #e45b65}
+.chatrow{border:1px solid transparent}
+.chatrow:hover{background:#ffffff0b}
+.avatar{box-shadow:0 0 0 2px #f4d38b33}
+.main{background:#0d192a}
+.chathead{border-bottom-color:#34455b}
+.headname{color:#fff}
+.status,.time,.preview,.muted{color:#a9b8cb}
+.messages{background:radial-gradient(ellipse at 50% 0%,#24415c88,transparent 65%),linear-gradient(145deg,#102037,#0c1728)}
+.day{background:#e8c87922;color:#f5d992;border:1px solid #e8c87935}
+.msg{background:linear-gradient(145deg,#20364d,#1b2e43);border:1px solid #ffffff0b;color:#f4f7fb}
+.msg.mine{background:linear-gradient(145deg,#24515a,#1e424d);border-color:#9bd8c522}
+.msgtime{color:#a9b8cb}
+.composerwrap{background:#0d192a}
+.composer{background:#192b41;border:1px solid #344a63}
+.composer textarea{color:#fff}
+.composer textarea::placeholder{color:#91a5ba}
+.send,.primary,.fab{background:linear-gradient(145deg,#df5963,#b93449);box-shadow:0 4px 14px #b9344933}
+.iconbtn{color:#d8e6f4}
+.iconbtn:hover{background:#ffffff12}
+.modal{background:#192b41;border:1px solid #ffffff18}
+.modal input{background:#0e1c2e;border-color:#344a63;color:#fff}
+.mobileback{color:#f6d88c}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opacity:.23;background-image:radial-gradient(2px 2px at 18px 34px,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 76px 112px,#d8efff 98%,transparent),radial-gradient(2px 2px at 145px 72px,#fff 98%,transparent),radial-gradient(1px 1px at 210px 165px,#fff 98%,transparent);background-size:260px 220px;animation:softSnow 24s linear infinite}
+@keyframes softSnow{from{background-position:0 -220px}to{background-position:0 220px}}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}}
+
 </style></head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Telegram</div><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
