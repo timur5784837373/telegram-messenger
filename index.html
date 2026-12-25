@@ -940,7 +940,7 @@ if ('serviceWorker' in navigator) {
    if(!String(active).startsWith('grp-'))return;
    e.stopImmediatePropagation();e.preventDefault();
    const id=String(active).slice(4),name=$('#headName').textContent;
-   $('#sgiName').textContent=name;$('#sgiAbout').textContent='Загрузка…';$('#sgiMembers').textContent='';
+   $('#sgiName').textContent=name;$('#sgiAbout').textContent='Загрузка…';$('#sgiMembers').textContent='';profileInfo.querySelectorAll('.sg-group-edit').forEach(x=>x.remove());
    profileInfo.classList.add('show');
    try{
      const {data:g,error}=await sb.from('chat_groups').select('id,name,description,created_by').eq('id',id).maybeSingle();
@@ -955,7 +955,7 @@ if ('serviceWorker' in navigator) {
      (people||[]).forEach(p=>{const row=document.createElement('div');row.className='sg-member';const n=document.createElement('div');n.textContent=p.display_name||'Пользователь';const small=document.createElement('small');small.textContent=p.public_id||'';n.append(small);row.append(n);box.append(row)});
      if(!people?.length)box.textContent='Список участников пуст.';
      if(g?.created_by===sbUser?.id){
-       const edit=document.createElement('button');edit.className='secondary';edit.textContent='Изменить описание';
+       const edit=document.createElement('button');edit.className='secondary sg-group-edit';edit.textContent='Изменить описание';
        edit.onclick=async()=>{const value=prompt('Описание группы:',g.description||'');if(value===null)return;const {error}=await sb.from('chat_groups').update({description:value.trim().slice(0,240)}).eq('id',id).eq('created_by',sbUser.id);if(error)say(error);else $('#sgiAbout').textContent=value.trim()||'Описание группы пока не добавлено.'};$('#sgiMembers').before(edit);
      }
    }catch(err){$('#sgiAbout').textContent='Не удалось загрузить информацию: '+err.message}
