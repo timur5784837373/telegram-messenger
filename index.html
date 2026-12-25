@@ -833,9 +833,7 @@ if ('serviceWorker' in navigator) {
    counts[id]=(Number(counts[id])||0)+1;saveState();paint();
    const title=chats.find(c=>c.id===id)?.name||'Новое сообщение';
    toast(title+': '+String(body||row.body||'Новое сообщение').slice(0,90));
-   if('Notification'in window&&Notification.permission==='granted'&&document.visibilityState==='hidden'){
-     try{new Notification(title,{body:String(body||row.body||'Новое сообщение').slice(0,120),tag:'sg-'+id})}catch(e){}
-   }
+   if(window.SnowGlobalSettings)window.SnowGlobalSettings.notify(title,String(body||row.body||'Новое сообщение').slice(0,120));
  }
  async function initialUnread(){
    if(!sbUser)return;
