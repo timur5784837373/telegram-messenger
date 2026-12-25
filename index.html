@@ -99,6 +99,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
  <div class="profile-actions"><button id="chooseAvatar" class="secondary" type="button">Изменить фото</button><button id="chooseBannerBottom" class="secondary" type="button">Изменить баннер</button><button class="primary" id="saveProfile" type="button">Сохранить изменения</button></div>
  <div class="profile-note">Изменения профиля сохраняются на этом устройстве. Глобальная синхронизация профилей пока не подключена.</div>
 </div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=s=>document.querySelector(s), app=$('#app');
 const seed=[{id:'saved',name:'Избранное',initial:'★',color:'purple',status:'личное пространство',kind:'personal',messages:[{text:'Здесь можно сохранять важные сообщения и заметки.',mine:false,time:'09:41'}]},{id:'welcome',name:'Snow Global',initial:'S',color:'green',status:'сервисные сообщения',kind:'personal',messages:[{text:'Добро пожаловать в Snow Global!',mine:false,time:'09:42'}]},{id:'team',name:'Команда',initial:'К',color:'orange',status:'группа',kind:'groups',messages:[{text:'Здесь появится ваш групповой чат.',mine:false,time:'09:43'}]}];
