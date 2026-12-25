@@ -922,8 +922,9 @@ if ('serviceWorker' in navigator) {
    }
  }
  const saveBtn=$('#saveProfile');
- saveBtn.addEventListener('click',async()=>{
-   if(!sbUser)return;
+ saveBtn.addEventListener('click',async e=>{
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!sbUser){alert('Сначала войдите в аккаунт.');return}
    const name=$('#profileName').value.trim();if(!name){alert('Введите имя.');return}
    saveBtn.disabled=true;saveBtn.textContent='Сохранение…';
    try{
