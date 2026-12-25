@@ -57,7 +57,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 .id-search{display:flex;gap:6px;padding:0 12px 10px}.id-search input{min-width:0;flex:1;background:#0f1d30;border:1px solid #31445d;border-radius:20px;padding:10px 12px;color:var(--text);outline:0;font-size:13px}.id-find{background:linear-gradient(145deg,#df5963,#b93449);color:#fff;border-radius:18px;padding:0 13px;font-size:13px;font-weight:650}.id-result{display:none;margin:0 12px 10px;padding:11px;border:1px solid #344a63;background:#192b41;border-radius:12px;font-size:13px}.id-result.show{display:block}.id-result strong{display:block;margin-bottom:3px}.msg-tools{display:flex;justify-content:flex-end;margin-top:3px}.delete-msg{font-size:11px;color:#ff9da4;padding:2px 6px;border-radius:6px}.delete-msg:hover{background:#d94b5522}.msg{position:relative}
 </style></head>
 <body><div class="app" id="app">
-<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button class="iconbtn" id="sidebarProfileBtn" title="Мой профиль">👤</button><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
+<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button class="iconbtn" id="authBtn" title="Вход / регистрация">⇥</button><button class="iconbtn" id="sidebarProfileBtn" title="Мой профиль">👤</button><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
 <div class="search"><input id="search" placeholder="Поиск чатов" autocomplete="off"></div><div class="id-search"><input id="idSearch" placeholder="Найти человека по ID (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Найти</button></div><div id="idResult" class="id-result"></div>
 <div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button></div>
 <div class="chatlist" id="chatlist"></div></aside>
@@ -66,6 +66,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 <div class="composerwrap"><form class="composer" id="composer"><button class="iconbtn" type="button" id="attachBtn" title="Прикрепить файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение..." disabled></textarea><button class="send" type="submit" title="Отправить">➤</button></form></div>
 </main><button class="fab" id="fab" title="Новое сообщение">✎</button></div>
 <div class="modalbg" id="modalbg"><div class="modal"><h2 id="modalTitle">Новое сообщение</h2><label class="muted" for="newName">Имя собеседника или группы</label><input id="newName" maxlength="40" placeholder="Например, Алексей"><div class="modalactions"><button id="cancelModal">Отмена</button><button class="primary" id="createChat">Создать чат</button></div></div></div>
+<div class="modalbg" id="authModal"><div class="modal"><h2>Snow Global — аккаунт</h2><div class="muted" id="authStatus">Войдите или создайте аккаунт, чтобы пользоваться общим чатом.</div><label class="muted" for="authEmail">Электронная почта</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com"><label class="muted" for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 6 символов"><div class="modalactions" style="justify-content:space-between"><button id="authClose">Закрыть</button><button class="secondary" id="authSignOut" style="display:none">Выйти</button><button class="secondary" id="authSignIn">Войти</button><button class="primary" id="authSignUp">Регистрация</button></div></div></div>
 <input type="file" id="fileInput" hidden>
 <div class="modalbg" id="profileModal"><div class="modal profile-modal">
  <div class="profile-top"><div class="avatar profile-avatar" id="profilePreview">S</div><div><h2 style="margin:0">Мой профиль</h2><div class="muted">Snow Global</div></div></div>
@@ -122,4 +123,96 @@ $('#findById').onclick=()=>{
  result.textContent='Пользователь с таким ID не найден среди локально сохранённых профилей. Для глобального поиска нужно подключить общую базу пользователей.';
 };
 $('#idSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('#findById').click()});
+
+/* Supabase Auth + real shared global chat */
+const SB_URL = 'https://krzfgqonubawrjpfmfud.supabase.co';
+const SB_KEY = 'sb_publishable_4IK_YsXenLRXezWlfK_5WA_oPNBFItW';
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+let sbUser = null;
+let globalChannel = null;
+const globalChat = {id:'global',name:'Общий чат',initial:'🌐',color:'green',status:'общий чат Snow Global',kind:'groups',messages:[]};
+if (!chats.some(x=>x.id==='global')) { chats.unshift(globalChat); save(); }
+const baseSelectChat = selectChat;
+selectChat = function(id){ baseSelectChat(id); if(id==='global') loadGlobalMessages(); };
+function setAuthStatus(s){ $('#authStatus').textContent=s; }
+function updateAuthUi(){
+  $('#authBtn').textContent = sbUser ? '✓' : '⇥';
+  $('#authBtn').title = sbUser ? 'Аккаунт: '+(sbUser.email||'выполнен вход') : 'Вход / регистрация';
+  $('#authSignOut').style.display = sbUser ? 'inline-block' : 'none';
+  $('#authSignIn').style.display = sbUser ? 'none' : 'inline-block';
+  $('#authSignUp').style.display = sbUser ? 'none' : 'inline-block';
+  $('#messageInput').disabled = !sbUser && active==='global';
+  if(sbUser) setAuthStatus('Вы вошли: '+sbUser.email);
+  else setAuthStatus('Войдите или создайте аккаунт, чтобы писать в общий чат.');
+}
+$('#authBtn').onclick=()=>$('#authModal').classList.add('show');
+$('#authClose').onclick=()=>$('#authModal').classList.remove('show');
+$('#authModal').onclick=e=>{if(e.target.id==='authModal')$('#authModal').classList.remove('show')};
+$('#authSignUp').onclick=async()=>{
+  const email=$('#authEmail').value.trim(), password=$('#authPassword').value;
+  if(!email||password.length<6){setAuthStatus('Укажите почту и пароль не короче 6 символов.');return}
+  setAuthStatus('Создаём аккаунт…');
+  const {data,error}=await sb.auth.signUp({email,password});
+  if(error){setAuthStatus('Ошибка регистрации: '+error.message);return}
+  if(data.session){sbUser=data.user;updateAuthUi();$('#authModal').classList.remove('show');}
+  else setAuthStatus('Аккаунт создан. Проверьте почту и подтвердите регистрацию, затем войдите.');
+};
+$('#authSignIn').onclick=async()=>{
+  const email=$('#authEmail').value.trim(), password=$('#authPassword').value;
+  if(!email||!password){setAuthStatus('Введите почту и пароль.');return}
+  setAuthStatus('Входим…');
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error){setAuthStatus('Ошибка входа: '+error.message);return}
+  sbUser=data.user;updateAuthUi();$('#authModal').classList.remove('show');
+  if(active==='global')loadGlobalMessages();
+};
+$('#authSignOut').onclick=async()=>{
+  const {error}=await sb.auth.signOut();
+  if(error){setAuthStatus('Ошибка выхода: '+error.message);return}
+  sbUser=null;updateAuthUi();if(active==='global')loadGlobalMessages();
+};
+async function loadGlobalMessages(){
+  const box=$('#messages');
+  if(!sbUser){box.innerHTML='<div class="empty">Чтобы читать и отправлять сообщения общего чата, войдите или зарегистрируйтесь через кнопку ⇥ сверху.</div>';$('#messageInput').disabled=true;return}
+  $('#messageInput').disabled=false;
+  box.innerHTML='<div class="empty">Загрузка общего чата…</div>';
+  const {data,error}=await sb.from('global_messages').select('id,user_id,display_name,body,created_at').order('created_at',{ascending:true}).limit(100);
+  if(error){box.innerHTML='<div class="empty">Не удалось загрузить чат: '+escapeHtml(error.message)+'</div>';return}
+  renderGlobalMessages(data||[]);
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function renderGlobalMessages(rows){
+  if(active!=='global')return;
+  const box=$('#messages');box.innerHTML='';
+  const day=document.createElement('div');day.className='day';day.textContent='Общий чат';box.append(day);
+  rows.forEach(m=>{
+    const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser?.id?' mine':'');
+    const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=m.display_name;
+    const body=document.createElement('div');body.textContent=m.body;
+    const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    el.append(who,body,tm);
+    if(m.user_id===sbUser?.id){const tools=document.createElement('div');tools.className='msg-tools';const del=document.createElement('button');del.className='delete-msg';del.textContent='Удалить';del.onclick=async()=>{const {error}=await sb.from('global_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadGlobalMessages()};tools.append(del);el.append(tools)}
+    box.append(el);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+$('#composer').addEventListener('submit',async e=>{
+  if(active!=='global')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!sbUser){$('#authModal').classList.add('show');return}
+  const input=$('#messageInput'), body=input.value.trim();if(!body)return;
+  input.value='';input.style.height='40px';
+  const display_name=(profile.name||sbUser.email?.split('@')[0]||'Пользователь').slice(0,32);
+  const {error}=await sb.from('global_messages').insert({user_id:sbUser.id,display_name,body});
+  if(error){alert('Сообщение не отправлено: '+error.message);input.value=body;return}
+  loadGlobalMessages();
+},true);
+sb.auth.getSession().then(({data,error})=>{
+  if(error)setAuthStatus('Ошибка проверки аккаунта: '+error.message);
+  sbUser=data.session?.user||null;updateAuthUi();
+  if(active==='global')loadGlobalMessages();
+  if(globalChannel)sb.removeChannel(globalChannel);
+  globalChannel=sb.channel('global-messages-live').on('postgres_changes',{event:'*',schema:'public',table:'global_messages'},()=>{if(active==='global'&&sbUser)loadGlobalMessages()}).subscribe();
+});
+
 </script></body></html>
