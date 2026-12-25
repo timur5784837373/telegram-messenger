@@ -702,7 +702,7 @@ document.addEventListener('click',async e=>{
  let timer=null,target=null,suppressClick=false;
  const close=()=>{menu.classList.remove('show');target=null};
  const open=(row,x,y)=>{
-   target=row;const id=row.dataset.chatId||row.querySelector('.chat-delete')?.dataset.chatId||'';const isGlobal=id==='global'||row.querySelector('.chatname')?.textContent==='Общий чат';menu.querySelector('#chatMenuDelete').style.display=isGlobal?'none':'block';menu.querySelector('#chatMenuMute').style.display=isGlobal?'block':'none';menu.querySelector('#chatMenuMute').textContent=localStorage.getItem('sg_global_muted')==='1'?'Включить звук общего чата':'Заглушить общий чат';menu.style.left=Math.max(8,Math.min(x,innerWidth-185))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-95))+'px';menu.classList.add('show');suppressClick=true;
+   target=row;const id=row.dataset.chatId||row.querySelector('.chat-delete')?.dataset.chatId||'';menu.dataset.chatId=String(id);const isGlobal=id==='global'||row.querySelector('.chatname')?.textContent==='Общий чат';menu.querySelector('#chatMenuDelete').style.display=isGlobal?'none':'block';menu.querySelector('#chatMenuMute').style.display=isGlobal?'block':'none';menu.querySelector('#chatMenuMute').textContent=localStorage.getItem('sg_global_muted')==='1'?'Включить звук общего чата':'Заглушить общий чат';menu.style.left=Math.max(8,Math.min(x,innerWidth-185))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-95))+'px';menu.classList.add('show');suppressClick=true;
  };
  document.addEventListener('pointerdown',e=>{
    const row=e.target.closest('#chatlist .chatrow');
@@ -724,10 +724,10 @@ document.addEventListener('click',async e=>{
  menu.querySelector('#chatMenuDelete').addEventListener('click',async e=>{
    e.preventDefault();e.stopPropagation();
    if(!target)return;
-   const id=target.dataset.chatId||target.querySelector('.chat-delete')?.dataset.chatId;
+   const id=menu.dataset.chatId||target?.dataset.chatId||target?.querySelector('.chat-delete')?.dataset.chatId;
    const item=chats.find(c=>String(c.id)===String(id));
    if(!id||!item||id==='global'||id==='saved'){close();return}
-   if(!confirm('Удалить чат «'+item.name+'»?'))return;
+   if(!confirm('Удалить чат «'+item.name+'»?')){close();return}
    if(String(id).startsWith('grp-')&&sbUser){
      const {error}=await sb.from('group_members').delete().eq('group_id',String(id).slice(4)).eq('user_id',sbUser.id);
      if(error){alert('Не удалось покинуть группу: '+error.message);return}
