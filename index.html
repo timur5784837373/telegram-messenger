@@ -567,15 +567,18 @@ sb.auth.getSession().then(({data,error})=>{
      del.className='chat-delete';del.textContent='×';del.title='Удалить чат';del.setAttribute('role','button');del.setAttribute('aria-label','Удалить чат');del.tabIndex=0;
      const remove=async e=>{
        e.preventDefault();e.stopPropagation();
-       if(!confirm('Удалить чат «'+item.name+'»?'))return;
-       if(String(item.id).startsWith('grp-')&&sbUser){
-         const groupId=String(item.id).slice(4);
+       const rowItem=chats.find(c=>c.id===item.id);
+       if(!rowItem)return;
+       if(!confirm('Удалить чат «'+rowItem.name+'»?'))return;
+       if(String(rowItem.id).startsWith('grp-')&&sbUser){
+         const groupId=String(rowItem.id).slice(4);
          const result=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id);
          if(result.error){alert('Не удалось покинуть группу: '+result.error.message);return}
        }
-       const index=chats.findIndex(c=>c.id===item.id);if(index>=0)chats.splice(index,1);
+       const idx=chats.findIndex(c=>c.id===rowItem.id);if(idx>=0)chats.splice(idx,1);
+       try{const saved=JSON.parse(localStorage.getItem('snow_global_chats')||'[]');localStorage.setItem('snow_global_chats',JSON.stringify(saved.filter(c=>c.id!==rowItem.id)))}catch(_){}
        save();
-       if(active===item.id){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
+       if(active===rowItem.id){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
        renderList();
      };
      del.addEventListener('click',remove);del.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){remove(e)}});
@@ -972,9 +975,9 @@ if ('serviceWorker' in navigator) {
    $('#sgiName').textContent=name;$('#sgiAbout').textContent='Загрузка…';$('#sgiMembers').textContent='';profileInfo.querySelectorAll('.sg-group-edit').forEach(x=>x.remove());
    profileInfo.classList.add('show');
    try{
-     const {data:g,error}=await sb.from('chat_groups').select('id,name,description,created_by,avatar_url').eq('id',id).maybeSingle();
+     const {data:g,error}=await sb.from('chat_groups').select('id,name,created_by,avatar_url').eq('id',id).maybeSingle();
      if(error)throw error;
-     $('#sgiName').textContent=g?.name||name;$('#sgiAbout').textContent=g?.description||'Описание группы пока не добавлено.';const cover=$('#sgiCover');cover.style.backgroundImage=g?.avatar_url?'linear-gradient(#0002,#0002),url("'+g.avatar_url+'")':'';cover.style.backgroundSize='cover';cover.style.backgroundPosition='center';cover.textContent=g?.avatar_url?'':'❄️';
+     $('#sgiName').textContent=g?.name||name;$('#sgiAbout').textContent='Участники группы';const cover=$('#sgiCover');cover.style.backgroundImage=g?.avatar_url?'linear-gradient(#0002,#0002),url("'+g.avatar_url+'")':'';cover.style.backgroundSize='cover';cover.style.backgroundPosition='center';cover.textContent=g?.avatar_url?'':'❄️';
      const {data:members,error:me}=await sb.from('group_members').select('user_id').eq('group_id',id);
      if(me)throw me;
      const ids=[...new Set((members||[]).map(x=>x.user_id))];
@@ -984,15 +987,12 @@ if ('serviceWorker' in navigator) {
      (people||[]).forEach(p=>{const row=document.createElement('div');row.className='sg-member';const n=document.createElement('div');n.textContent=p.display_name||'Пользователь';const small=document.createElement('small');small.textContent=p.public_id||'';n.append(small);row.append(n);box.append(row)});
      if(!people?.length)box.textContent='Список участников пуст.';
      const isCreator=g?.created_by===sbUser?.id,settingsBtn=$('#sgiSettingsToggle'),settingsBox=$('#sgiSettings');
-     settingsBtn.style.display=isCreator?'inline-flex':'none';
+     settingsBtn.style.display='none';
      settingsBtn.onclick=()=>{settingsBox.style.display=settingsBox.style.display==='none'?'block':'none';if(settingsBox.style.display==='block')loadInviteFriends(id,ids)};
      $('#sgiImageInput').onchange=async ev=>{const file=ev.target.files?.[0];if(!file)return;try{const ext=(file.type.split('/')[1]||'jpeg').replace('jpeg','jpg'),path=id+'/'+sbUser.id+'.'+ext;const up=await sb.storage.from('snow-group-images').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'});if(up.error)throw up.error;const url=sb.storage.from('snow-group-images').getPublicUrl(path).data.publicUrl+'?v='+Date.now();const {error}=await sb.from('chat_groups').update({avatar_url:url}).eq('id',id).eq('created_by',sbUser.id);if(error)throw error;cover.style.backgroundImage='url("'+url+'")';cover.textContent='';const chat=chats.find(x=>x.id==='grp-'+id);if(chat)chat.avatarUrl=url;$('#headAvatar').style.backgroundImage='url("'+url+'")';$('#headAvatar').style.backgroundSize='cover';$('#headAvatar').textContent='';$('#sgiInviteStatus').textContent='Изображение группы обновлено.'}catch(err){$('#sgiInviteStatus').textContent='Ошибка изображения: '+err.message}finally{ev.target.value=''}};
      $('#sgiAddSelected').onclick=async()=>{const chosen=[...$('#sgiInviteList').querySelectorAll('input:checked')].map(x=>x.value);if(!chosen.length){$('#sgiInviteStatus').textContent='Выбери хотя бы одного друга.';return}const btn=$('#sgiAddSelected');btn.disabled=true;$('#sgiInviteStatus').textContent='Добавление…';try{for(const uid of chosen){const {error}=await sb.rpc('add_group_member',{p_group_id:String(id),p_user_id:uid});if(error)throw error}$('#sgiInviteStatus').textContent='Участники добавлены.';await refreshGroupInfo(id,name)}catch(err){$('#sgiInviteStatus').textContent='Ошибка: '+err.message}finally{btn.disabled=false}};
-     if(window.sgOpenGroupInvites){window.sgOpenGroupInvites=false;if(isCreator){settingsBox.style.display='block';await loadInviteFriends(id,ids);$('#sgiInviteStatus').textContent='Выбери друзей, которых нужно добавить.'}else{$('#sgiInviteStatus').textContent='Добавлять участников может только создатель группы.';settingsBox.style.display='block'}}
-     if(isCreator){
-       const edit=document.createElement('button');edit.className='secondary sg-group-edit';edit.textContent='Изменить описание';
-       edit.onclick=async()=>{const value=prompt('Описание группы:',g.description||'');if(value===null)return;const {error}=await sb.from('chat_groups').update({description:value.trim().slice(0,240)}).eq('id',id).eq('created_by',sbUser.id);if(error)say(error);else $('#sgiAbout').textContent=value.trim()||'Описание группы пока не добавлено.'};$('#sgiMembers').before(edit);
-     }
+     settingsBox.style.display='block';settingsBtn.style.display='none';$('#sgiSettingsToggle').style.display='none';if(isCreator){$('#sgiInviteStatus').textContent='Добавить друга в группу';await loadInviteFriends(id,ids)}else{$('#sgiInviteList').textContent='Добавлять участников может только создатель группы.';$('#sgiAddSelected').style.display='none'}window.sgOpenGroupInvites=false;
+     
    }catch(err){$('#sgiAbout').textContent='Не удалось загрузить информацию: '+err.message}
  },true);
  $('#sgAddToGroupBtn').onclick=()=>{window.sgOpenGroupInvites=true;$('#profileBtn').click()};
