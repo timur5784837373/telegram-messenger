@@ -353,7 +353,7 @@ sb.auth.getSession().then(({data,error})=>{
    const {data:rows,error}=await sb.from('friend_requests').select('id,requester_id,addressee_id,status,created_at').or('requester_id.eq.'+sbUser.id+',addressee_id.eq.'+sbUser.id).order('created_at',{ascending:false});
    if(error){status('Ошибка загрузки: '+error.message);return}
    const ids=[...new Set((rows||[]).flatMap(x=>[x.requester_id,x.addressee_id]).filter(x=>x!==sbUser.id))];
-   const {data:profiles,error:pe}=ids.length?await sb.from('user_profiles').select('id,public_id,display_name,bio').in('id',ids):{data:[],error:null};
+   const {data:profiles,error:pe}=ids.length?await sb.from('user_profiles').select('id,public_id,display_name,bio,avatar_url,banner_url').in('id',ids):{data:[],error:null};
    if(pe){status('Ошибка профилей: '+pe.message);return}
    const byId=new Map((profiles||[]).map(x=>[x.id,x]));
    friendCache=(rows||[]).map(x=>({...x,person:byId.get(x.requester_id===sbUser.id?x.addressee_id:x.requester_id)})).filter(x=>x.person);
@@ -383,7 +383,7 @@ sb.auth.getSession().then(({data,error})=>{
    if(!raw){box.textContent='Введи ID пользователя.';return}
    if(!sbUser){box.textContent='Сначала войди в аккаунт.';return}
    try{
-     const {data,error}=await sb.from('user_profiles').select('id,public_id,display_name,bio').eq('public_id',raw).maybeSingle();
+     const {data,error}=await sb.from('user_profiles').select('id,public_id,display_name,bio,avatar_url,banner_url').eq('public_id',raw).maybeSingle();
      if(error)throw error;if(!data){box.textContent='Пользователь не найден.';return}
      const title=document.createElement('strong');title.textContent=data.display_name;
      const desc=document.createElement('div');desc.textContent=data.public_id+(data.id===sbUser.id?' · Это вы':'');
