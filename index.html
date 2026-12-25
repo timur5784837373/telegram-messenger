@@ -892,7 +892,7 @@ if ('serviceWorker' in navigator) {
    if(active===id){reads[id]=new Date().toISOString();counts[id]=0;saveState();return}
    counts[id]=(Number(counts[id])||0)+1;saveState();paint();
    const title=chats.find(c=>c.id===id)?.name||'Новое сообщение';
-   toast(title+': '+String(body||row.body||'Новое сообщение').slice(0,90));
+   if(!(id==='global'&&localStorage.getItem('sg_global_muted')==='1'))toast(title+': '+String(body||row.body||'Новое сообщение').slice(0,90));
    if(window.SnowGlobalSettings)window.SnowGlobalSettings.notify(title,String(body||row.body||'Новое сообщение').slice(0,120));
  }
  async function initialUnread(){
@@ -1106,6 +1106,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  const menu=el('menuBtn');
  if(menu)menu.addEventListener('click',()=>{cfg.theme=cfg.theme==='dark'?'light':'dark';save();apply();fill()});
  window.SnowGlobalSettings={get:()=>({...cfg}),notify:(title,body)=>{
+   if((title==='Общий чат'||title==='global')&&localStorage.getItem('sg_global_muted')==='1')return;
    if(cfg.sound){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=.04;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12);o.onended=()=>c.close()}}catch(e){}}
    if(cfg.notifications&&'Notification'in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(title,{body:cfg.privatePreview?'Новое сообщение':body})}catch(e){}}
  }};
