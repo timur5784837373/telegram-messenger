@@ -974,4 +974,80 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
+
+<style id="sg-settings-style">
+#sgSettingsBtn{width:34px;height:34px;border-radius:10px;background:#243b55;color:#f6d88c;font-size:18px}
+#sgSettings{position:fixed;inset:0;z-index:80;background:#0009;display:none;place-items:center;padding:16px}
+#sgSettings.show{display:grid}
+.sg-settings-card{width:min(440px,100%);max-height:88dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 60px #0007}
+.sg-settings-card h2{margin:0 0 14px}.sg-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.sg-setting small{display:block;color:var(--muted);font-size:12px}.sg-setting select{max-width:150px;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--hover);color:var(--text)}
+.sg-setting input{width:20px;height:20px;accent-color:var(--blue)}
+.sg-settings-actions{display:flex;justify-content:flex-end;margin-top:16px}
+body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
+</style>
+<script>
+(()=>{
+ const KEY='snow_global_settings_v1';
+ const defaults={theme:'dark',font:'normal',notifications:false,sound:false,privatePreview:true};
+ let cfg={...defaults};
+ try{cfg={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+ const persist=()=>localStorage.setItem(KEY,JSON.stringify(cfg));
+ function apply(){
+   document.body.classList.toggle('dark',cfg.theme==='dark');
+   document.body.classList.toggle('sg-font-small',cfg.font==='small');
+   document.body.classList.toggle('sg-font-large',cfg.font==='large');
+ }
+ apply();
+ const top=document.querySelector('.sidebar .top');
+ if(top&&!document.getElementById('sgSettingsBtn')){
+   const b=document.createElement('button');b.type='button';b.id='sgSettingsBtn';b.textContent='⚙';b.title='Настройки';top.insertBefore(b,document.getElementById('sgNotifyBtn')||null);
+ }
+ const modal=document.createElement('div');modal.id='sgSettings';
+ modal.innerHTML='<div class="sg-settings-card"><h2>Настройки</h2>'+
+ '<label class="sg-setting"><span>Тема<small>Светлая или тёмная</small></span><select id="sgTheme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>'+
+ '<label class="sg-setting"><span>Размер текста<small>В чатах и интерфейсе</small></span><select id="sgFont"><option value="small">Маленький</option><option value="normal">Обычный</option><option value="large">Крупный</option></select></label>'+
+ '<label class="sg-setting"><span>Уведомления<small>Показывать уведомления браузера</small></span><input id="sgNotifications" type="checkbox"></label>'+
+ '<label class="sg-setting"><span>Звук уведомлений<small>Короткий сигнал при новом сообщении</small></span><input id="sgSound" type="checkbox"></label>'+
+ '<label class="sg-setting"><span>Скрывать текст уведомлений<small>Показывать только факт нового сообщения</small></span><input id="sgPrivatePreview" type="checkbox"></label>'+
+ '<div class="sg-settings-actions"><button class="primary" id="sgSettingsClose">Готово</button></div></div>';
+ document.body.append(modal);
+ const $=id=>document.getElementById(id);
+ function fill(){
+   $('sgTheme').value=cfg.theme;$('sgFont').value=cfg.font;
+   $('sgNotifications').checked=cfg.notifications;$('sgSound').checked=cfg.sound;
+   $('sgPrivatePreview').checked=cfg.privatePreview;
+ }
+ function update(){
+   cfg.theme=$('sgTheme').value;cfg.font=$('sgFont').value;
+   cfg.notifications=$('sgNotifications').checked;cfg.sound=$('sgSound').checked;
+   cfg.privatePreview=$('sgPrivatePreview').checked;
+   persist();apply();
+ }
+ ['sgTheme','sgFont','sgNotifications','sgSound','sgPrivatePreview'].forEach(id=>$(id).addEventListener('change',update));
+ $('sgSettingsClose').onclick=()=>modal.classList.remove('show');
+ modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show')};
+ $('sgSettingsBtn').onclick=()=>{fill();modal.classList.add('show')};
+ const oldMenu=document.getElementById('menuBtn');
+ if(oldMenu)oldMenu.onclick=()=>{cfg.theme=cfg.theme==='dark'?'light':'dark';persist();apply();fill()};
+ const oldNotify=document.getElementById('sgNotifyBtn');
+ if(oldNotify)oldNotify.onclick=async()=>{
+   if(!('Notification'in window)){alert('Браузер не поддерживает уведомления');return}
+   if(Notification.permission==='granted'){cfg.notifications=true;persist();fill();alert('Уведомления включены в настройках.');return}
+   const permission=await Notification.requestPermission();
+   cfg.notifications=permission==='granted';persist();fill();
+   alert(cfg.notifications?'Уведомления разрешены.':'Разрешение не предоставлено.');
+ };
+ window.SnowGlobalSettings={
+   get:()=>({...cfg}),
+   notify:(title,body)=>{
+     if(cfg.sound){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=.045;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12);o.onended=()=>c.close()}}catch(e){}}
+     if(cfg.notifications&&'Notification'in window&&Notification.permission==='granted'&&document.hidden){
+       new Notification(title,{body:cfg.privatePreview?'Новое сообщение':body,icon:'./icon.png'});
+     }
+   }
+ };
+})();
+</script>
+
 </body></html>
