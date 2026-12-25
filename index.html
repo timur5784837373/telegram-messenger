@@ -336,6 +336,7 @@ sb.auth.getSession().then(({data,error})=>{
    items.forEach(item=>{
      const row=document.createElement('div');row.className='sg-person';
      const span=document.createElement('span');span.textContent=item.person.display_name;const small=document.createElement('small');small.textContent=item.person.public_id;span.append(small);row.append(span);
+     if(currentTab==='friends'){const write=document.createElement('button');write.className='primary';write.textContent='Написать';write.onclick=()=>openDirectChat(item.person);row.append(write)}
      if(currentTab==='incoming'){
        const yes=document.createElement('button');yes.className='primary';yes.textContent='Принять';yes.onclick=async()=>{try{await call('respond_friend_request',{p_request_id:item.id,p_accept:true});await loadFriendData();await loadRemoteGroups()}catch(e){alert(e.message)}};
        const no=document.createElement('button');no.className='secondary';no.textContent='Отклонить';no.onclick=async()=>{try{await call('respond_friend_request',{p_request_id:item.id,p_accept:false});await loadFriendData()}catch(e){alert(e.message)}};
@@ -551,7 +552,12 @@ sb.auth.getSession().then(({data,error})=>{
    const uploaded=await sb.storage.from('voice-messages').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});
    if(uploaded.error)throw new Error('Не удалось загрузить аудио: '+uploaded.error.message);
    const body='VOICE:'+path+'|'+Math.max(1,Math.round(duration));
-   if(active==='global'){
+   if(String(active).startsWith('dm-')){
+     const peerId=String(active).slice(3);
+     const result=await sb.from('private_messages').insert({sender_id:sbUser.id,recipient_id:peerId,body});
+     if(result.error)throw result.error;
+     await loadPrivateMessages(peerId);
+   }else if(active==='global'){
      const display_name=(profile.name||sbUser.email?.split('@')[0]||'Пользователь').slice(0,32);
      const result=await sb.from('global_messages').insert({user_id:sbUser.id,display_name,body});
      if(result.error)throw result.error;await loadGlobalMessages();
@@ -650,6 +656,66 @@ sb.auth.getSession().then(({data,error})=>{
    const del=target.querySelector('.chat-delete');
    close();if(del)del.click();
  });
+})();
+</script>
+
+
+<script>
+/* Real one-to-one messaging by Snow Global user ID */
+(()=>{
+ const $=s=>document.querySelector(s);
+ const dmName=id=>'dm-'+id;
+ async function openDirectChat(person){
+   if(!sbUser){$('#authModal').classList.add('show');return}
+   if(!person?.id||person.id===sbUser.id)return;
+   let chat=chats.find(x=>x.id===dmName(person.id));
+   if(!chat){chat={id:dmName(person.id),peerId:person.id,name:person.display_name||'Пользователь',initial:(person.display_name||'П').slice(0,1).toUpperCase(),color:'green',status:person.public_id||'личный чат',kind:'personal',messages:[]};chats.unshift(chat);save()}
+   selectChat(chat.id);await loadPrivateMessages(person.id);
+ }
+ window.openDirectChat=openDirectChat;
+ async function loadPrivateMessages(peerId){
+   if(!sbUser||active!==dmName(peerId))return;
+   const box=$('#messages');box.innerHTML='<div class="empty">Загрузка переписки…</div>';
+   const {data,error}=await sb.from('private_messages').select('id,sender_id,recipient_id,body,created_at').or('sender_id.eq.'+sbUser.id+',recipient_id.eq.'+sbUser.id).order('created_at',{ascending:true}).limit(300);
+   if(error){box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+escapeHtml(error.message)+'</div>';return}
+   const rows=(data||[]).filter(m=>(m.sender_id===sbUser.id&&m.recipient_id===peerId)||(m.sender_id===peerId&&m.recipient_id===sbUser.id));
+   box.innerHTML='';const day=document.createElement('div');day.className='day';day.textContent='Личная переписка';box.append(day);
+   rows.forEach(m=>{
+     const el=document.createElement('div');el.className='msg'+(m.sender_id===sbUser.id?' mine':'');
+     const body=document.createElement('div');body.textContent=m.body;
+     const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+     el.append(body,tm);
+     addMessageMenu(el,m.body,m.sender_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('private_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadPrivateMessages(peerId)}:null);
+     box.append(el);
+   });
+   box.scrollTop=box.scrollHeight;
+ }
+ const composer=$('#composer');
+ composer.addEventListener('submit',async e=>{
+   if(!String(active).startsWith('dm-'))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!sbUser){$('#authModal').classList.add('show');return}
+   const input=$('#messageInput'),body=input.value.trim();if(!body)return;
+   const peerId=String(active).slice(3);
+   input.value='';input.style.height='40px';
+   const send=composer.querySelector('.send');send.disabled=true;
+   try{
+     const {error}=await sb.from('private_messages').insert({sender_id:sbUser.id,recipient_id:peerId,body});
+     if(error)throw error;
+     await loadPrivateMessages(peerId);
+   }catch(error){input.value=body;alert('Сообщение не отправлено: '+error.message)}
+   finally{send.disabled=false;input.focus()}
+ },true);
+ sb.auth.onAuthStateChange((_event,session)=>{if(session?.user&&String(active).startsWith('dm-'))loadPrivateMessages(String(active).slice(3))});
+ const channel=sb.channel('snow-global-private-messages')
+   .on('postgres_changes',{event:'*',schema:'public',table:'private_messages'},payload=>{
+     const row=payload.new||payload.old;
+     if(row&&String(active).startsWith('dm-')&&(row.sender_id===sbUser?.id||row.recipient_id===sbUser?.id)){
+       const peer=String(active).slice(3);
+       if(row.sender_id===peer||row.recipient_id===peer)loadPrivateMessages(peer);
+     }
+   }).subscribe();
+ window.addEventListener('focus',()=>{if(String(active).startsWith('dm-'))loadPrivateMessages(String(active).slice(3))});
 })();
 </script>
 
