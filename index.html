@@ -432,6 +432,7 @@ sb.auth.getSession().then(({data,error})=>{
    if(!name){alert('Введите название группы.');return}
    try{const id=await call('create_group_with_friends',{p_name:name,p_friend_ids:ids});hide(groupPanel);await loadRemoteGroups();selectChat('grp-'+id)}catch(e){alert('Не удалось создать группу: '+e.message)}
  };
+ window.sgOpenCreateGroup=openCreateGroup;
  async function loadRemoteGroups(){
    if(!sbUser)return;
    const {data:members,error}=await sb.from('group_members').select('group_id').eq('user_id',sbUser.id);
@@ -462,7 +463,7 @@ sb.auth.getSession().then(({data,error})=>{
  const previousSelect=selectChat;
  selectChat=function(id){previousSelect(id);const isGroup=String(id).startsWith('grp-');const chat=chats.find(x=>String(x.id)===String(id));const avatar=$id('headAvatar'),info=$id('profileBtn'),addBtn=$id('sgAddToGroupBtn');addBtn.style.display=isGroup?'inline-flex':'none';if(isGroup){avatar.style.backgroundImage=chat?.avatarUrl?'url("'+chat.avatarUrl+'")':'';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center';avatar.textContent=chat?.avatarUrl?'':(chat?.initial||'👥');info.textContent='⚙';info.title='Настройки группы';loadGroupMessages(String(id).slice(4))}else{avatar.style.backgroundImage='';info.textContent='ⓘ';info.title='Профиль собеседника'}};
  const oldNewBtn=$id('newBtn').onclick;
- $id('newBtn').onclick=()=>openCreateGroup();
+ $id('newBtn').addEventListener('click',e=>{e.preventDefault();if(typeof window.sgOpenCreateGroup==='function')window.sgOpenCreateGroup();else alert('Окно создания группы ещё загружается. Обнови страницу.')});
  const oldSubmit=$id('composer').onsubmit;
  $id('composer').addEventListener('submit',async e=>{
    if(!String(active).startsWith('grp-'))return;
@@ -971,7 +972,7 @@ if ('serviceWorker' in navigator) {
    $('#sgiName').textContent=name;$('#sgiAbout').textContent='Загрузка…';$('#sgiMembers').textContent='';profileInfo.querySelectorAll('.sg-group-edit').forEach(x=>x.remove());
    profileInfo.classList.add('show');
    try{
-     const {data:g,error}=await sb.from('chat_groups').select('id,name,description,created_by').eq('id',id).maybeSingle();
+     const {data:g,error}=await sb.from('chat_groups').select('id,name,description,created_by,avatar_url').eq('id',id).maybeSingle();
      if(error)throw error;
      $('#sgiName').textContent=g?.name||name;$('#sgiAbout').textContent=g?.description||'Описание группы пока не добавлено.';const cover=$('#sgiCover');cover.style.backgroundImage=g?.avatar_url?'linear-gradient(#0002,#0002),url("'+g.avatar_url+'")':'';cover.style.backgroundSize='cover';cover.style.backgroundPosition='center';cover.textContent=g?.avatar_url?'':'❄️';
      const {data:members,error:me}=await sb.from('group_members').select('user_id').eq('group_id',id);
