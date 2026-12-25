@@ -555,11 +555,17 @@ sb.auth.getSession().then(({data,error})=>{
  const style=document.createElement('style');
  style.textContent=".chatrow{position:relative;padding-right:42px}.chat-delete{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#ff9da4;background:#d94b5518;font-size:19px;z-index:2;cursor:pointer}.voice-record{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#243b55;color:#f6d88c;font-size:19px;border:1px solid #ffffff20}.voice-record.recording{background:#b93449;color:#fff;animation:voicePulse 1.2s infinite}.voice-record:disabled{opacity:.5}@keyframes voicePulse{50%{box-shadow:0 0 0 7px #df596333}}.voice-player{display:flex;align-items:center;gap:10px;min-width:190px;max-width:min(280px,70vw);padding:4px 2px}.voice-play{width:38px;height:38px;flex:none;border-radius:50%;background:#229ed9;color:#fff;display:grid;place-items:center}.voice-track{flex:1;min-width:0}.voice-track audio{display:block;width:100%;height:34px;max-width:220px}.voice-caption{font-size:11px;color:var(--muted);margin-top:2px}@media(max-width:700px){.chat-delete{right:5px}.voice-player{max-width:68vw}}";
  document.head.append(style);
+ const hiddenChatKey='sg_hidden_chats_v1';
+ const getHidden=()=>{try{return new Set(JSON.parse(localStorage.getItem(hiddenChatKey)||'[]'))}catch(_){return new Set()}};
  const originalRenderList=renderList;
  renderList=function(){
+   const hidden=getHidden();
+   const oldChats=chats.slice();
+   chats=chats.filter(c=>!hidden.has(String(c.id)));
    originalRenderList();
+   chats=oldChats;
    const q=$('#search').value.toLowerCase();
-   const visible=chats.filter(c=>(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
+   const hidden=getHidden();const visible=chats.filter(c=>!hidden.has(String(c.id))&&(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
    document.querySelectorAll('#chatlist .chatrow').forEach((row,index)=>{
      if(row.querySelector('.chat-delete'))return;
      const item=visible[index];if(!item||item.id==='global'||item.id==='saved')return;
@@ -575,8 +581,9 @@ sb.auth.getSession().then(({data,error})=>{
          const result=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id);
          if(result.error){alert('Не удалось покинуть группу: '+result.error.message);return}
        }
+       const hidden=getHidden();hidden.add(String(rowItem.id));localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
        const idx=chats.findIndex(c=>c.id===rowItem.id);if(idx>=0)chats.splice(idx,1);
-       try{const saved=JSON.parse(localStorage.getItem('snow_global_chats')||'[]');localStorage.setItem('snow_global_chats',JSON.stringify(saved.filter(c=>c.id!==rowItem.id)))}catch(_){}
+       
        save();
        if(active===rowItem.id){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
        renderList();
@@ -986,6 +993,7 @@ if ('serviceWorker' in navigator) {
      const box=$('#sgiMembers');box.innerHTML='';
      (people||[]).forEach(p=>{const row=document.createElement('div');row.className='sg-member';const n=document.createElement('div');n.textContent=p.display_name||'Пользователь';const small=document.createElement('small');small.textContent=p.public_id||'';n.append(small);row.append(n);box.append(row)});
      if(!people?.length)box.textContent='Список участников пуст.';
+     let inviteBtn=document.getElementById('sgiDirectInvite');if(!inviteBtn){inviteBtn=document.createElement('button');inviteBtn.id='sgiDirectInvite';inviteBtn.type='button';inviteBtn.className='primary';inviteBtn.textContent='＋ Добавить друга';box.after(inviteBtn)}inviteBtn.style.display=g?.created_by===sbUser?.id?'inline-flex':'none';inviteBtn.onclick=async()=>{settingsBox.style.display='block';$('#sgiInviteList').style.display='flex';$('#sgiInviteStatus').textContent='Выбери друзей для добавления';await loadInviteFriends(id,ids)};
      const isCreator=g?.created_by===sbUser?.id,settingsBtn=$('#sgiSettingsToggle'),settingsBox=$('#sgiSettings');
      settingsBtn.style.display='none';
      settingsBtn.onclick=()=>{settingsBox.style.display=settingsBox.style.display==='none'?'block':'none';if(settingsBox.style.display==='block')loadInviteFriends(id,ids)};
