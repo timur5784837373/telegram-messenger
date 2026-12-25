@@ -278,4 +278,164 @@ sb.auth.getSession().then(({data,error})=>{
   globalChannel=sb.channel('global-messages-live').on('postgres_changes',{event:'*',schema:'public',table:'global_messages'},()=>{if(active==='global'&&sbUser)loadGlobalMessages()}).subscribe();
 });
 
+
+/* SNOW GLOBAL: FRIENDS + REAL GROUP CHATS */
+(()=>{
+ const $id=id=>document.getElementById(id);
+ const style=document.createElement('style');
+ style.textContent=`
+ #friendsBtn{width:calc(100% - 24px);margin:0 12px 10px;padding:9px;border:1px solid #344a63;border-radius:10px;background:#192b41;color:#f6d88c;font-weight:650}
+ .sg-panel{position:fixed;inset:0;background:#0009;z-index:30;display:none;place-items:center;padding:14px}
+ .sg-panel.show{display:grid}.sg-card{width:min(480px,100%);max-height:88dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 15px 50px #0008}
+ .sg-card h2{margin:0 0 12px;font-size:19px}.sg-card input{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--hover);color:var(--text);margin:5px 0 10px}
+ .sg-list{display:flex;flex-direction:column;gap:7px;margin:10px 0}.sg-person{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--hover)}
+ .sg-person span{flex:1;min-width:0}.sg-person small{display:block;color:var(--muted)}.sg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+ .sg-empty{color:var(--muted);padding:12px;text-align:center}.sg-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.sg-tabs button{padding:7px 10px;border-radius:8px;background:var(--hover);border:1px solid var(--line)}
+ .sg-person input{width:auto;margin:0}
+ `;
+ document.head.append(style);
+ const friendsBtn=document.createElement('button');friendsBtn.id='friendsBtn';friendsBtn.textContent='♧ Друзья и заявки';$id('idResult').after(friendsBtn);
+ const panel=document.createElement('div');panel.id='friendsPanel';panel.className='sg-panel';
+ panel.innerHTML='<div class="sg-card"><h2>Друзья Snow Global</h2><div class="sg-tabs"><button data-tab="friends">Друзья</button><button data-tab="incoming">Входящие</button><button data-tab="outgoing">Отправленные</button></div><div id="sgFriendsContent" class="sg-list"></div><div class="sg-actions"><button class="secondary" id="sgFriendsClose">Закрыть</button></div></div>';
+ document.body.append(panel);
+ const groupPanel=document.createElement('div');groupPanel.id='groupPanel';groupPanel.className='sg-panel';
+ groupPanel.innerHTML='<div class="sg-card"><h2>Создать группу</h2><label class="muted">Название группы</label><input id="sgGroupName" maxlength="60" placeholder="Например, Наша команда"><div class="muted">Добавить можно только подтверждённых друзей.</div><div id="sgGroupFriends" class="sg-list"></div><div class="sg-actions"><button class="secondary" id="sgGroupCancel">Отмена</button><button class="primary" id="sgGroupCreate">Создать группу</button></div></div>';
+ document.body.append(groupPanel);
+ let currentTab='friends', friendCache=[];
+ const show=(el)=>el.classList.add('show'),hide=(el)=>el.classList.remove('show');
+ const status=(msg)=>{const box=$id('sgFriendsContent');box.innerHTML='';const p=document.createElement('div');p.className='sg-empty';p.textContent=msg;box.append(p)};
+ const call=async(name,args)=>{const {data,error}=await sb.rpc(name,args);if(error)throw error;return data};
+ async function ensureProfile(){
+   if(!sbUser)return;
+   const data=await call('ensure_my_profile',{p_display_name:(profile.name||sbUser.email?.split('@')[0]||'Пользователь').slice(0,32)});
+   profile.id=data.public_id;profile.name=data.display_name||profile.name;localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+   renderSidebarProfile();$id('profileId').textContent=profile.id;
+ }
+ async function loadFriendData(){
+   if(!sbUser){status('Сначала войдите в аккаунт.');return}
+   status('Загрузка…');
+   const {data:rows,error}=await sb.from('friend_requests').select('id,requester_id,addressee_id,status,created_at').or('requester_id.eq.'+sbUser.id+',addressee_id.eq.'+sbUser.id).order('created_at',{ascending:false});
+   if(error){status('Ошибка загрузки: '+error.message);return}
+   const ids=[...new Set((rows||[]).flatMap(x=>[x.requester_id,x.addressee_id]).filter(x=>x!==sbUser.id))];
+   const {data:profiles,error:pe}=ids.length?await sb.from('user_profiles').select('id,public_id,display_name,bio').in('id',ids):{data:[],error:null};
+   if(pe){status('Ошибка профилей: '+pe.message);return}
+   const byId=new Map((profiles||[]).map(x=>[x.id,x]));
+   friendCache=(rows||[]).map(x=>({...x,person:byId.get(x.requester_id===sbUser.id?x.addressee_id:x.requester_id)})).filter(x=>x.person);
+   renderFriendTab();
+ }
+ function renderFriendTab(){
+   const box=$id('sgFriendsContent');box.innerHTML='';
+   const items=friendCache.filter(x=>currentTab==='friends'?x.status==='accepted':currentTab==='incoming'?x.status==='pending'&&x.addressee_id===sbUser.id:x.status==='pending'&&x.requester_id===sbUser.id);
+   if(!items.length){status(currentTab==='friends'?'Пока нет друзей. Найдите человека по ID выше.':currentTab==='incoming'?'Входящих заявок нет.':'Отправленных заявок нет.');return}
+   items.forEach(item=>{
+     const row=document.createElement('div');row.className='sg-person';
+     const span=document.createElement('span');span.textContent=item.person.display_name;const small=document.createElement('small');small.textContent=item.person.public_id;span.append(small);row.append(span);
+     if(currentTab==='incoming'){
+       const yes=document.createElement('button');yes.className='primary';yes.textContent='Принять';yes.onclick=async()=>{try{await call('respond_friend_request',{p_request_id:item.id,p_accept:true});await loadFriendData();await loadRemoteGroups()}catch(e){alert(e.message)}};
+       const no=document.createElement('button');no.className='secondary';no.textContent='Отклонить';no.onclick=async()=>{try{await call('respond_friend_request',{p_request_id:item.id,p_accept:false});await loadFriendData()}catch(e){alert(e.message)}};
+       row.append(yes,no);
+     }else if(currentTab==='outgoing'){const tag=document.createElement('small');tag.textContent='Ожидает ответа';row.append(tag)}
+     box.append(row);
+   });
+ }
+ panel.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{currentTab=b.dataset.tab;renderFriendTab()});
+ friendsBtn.onclick=async()=>{show(panel);await loadFriendData()};
+ $id('sgFriendsClose').onclick=()=>hide(panel);panel.onclick=e=>{if(e.target===panel)hide(panel)};
+ async function findPerson(){
+   const raw=$id('idSearch').value.trim().toUpperCase(),box=$id('idResult');box.classList.add('show');box.innerHTML='';
+   if(!raw){box.textContent='Введи ID пользователя.';return}
+   if(!sbUser){box.textContent='Сначала войди в аккаунт.';return}
+   try{
+     const {data,error}=await sb.from('user_profiles').select('id,public_id,display_name,bio').eq('public_id',raw).maybeSingle();
+     if(error)throw error;if(!data){box.textContent='Пользователь не найден.';return}
+     const title=document.createElement('strong');title.textContent=data.display_name;
+     const desc=document.createElement('div');desc.textContent=data.public_id+(data.id===sbUser.id?' · Это вы':'');
+     const bio=document.createElement('div');bio.textContent=data.bio||'Описание не заполнено';
+     box.append(title,desc,bio);
+     if(data.id!==sbUser.id){
+       const existing=friendCache.find(x=>x.status==='accepted'&&x.person.id===data.id);
+       const incoming=friendCache.find(x=>x.status==='pending'&&x.requester_id===data.id);
+       const outgoing=friendCache.find(x=>x.status==='pending'&&x.addressee_id===data.id);
+       const btn=document.createElement('button');btn.className='primary';btn.style.marginTop='9px';
+       if(existing){btn.textContent='Уже в друзьях';btn.disabled=true}
+       else if(incoming){btn.textContent='Открыть заявки';btn.onclick=()=>{currentTab='incoming';show(panel);loadFriendData()}}
+       else if(outgoing){btn.textContent='Заявка отправлена';btn.disabled=true}
+       else{btn.textContent='Добавить в друзья';btn.onclick=async()=>{try{await call('send_friend_request',{p_public_id:data.public_id});btn.textContent='Заявка отправлена';btn.disabled=true;await loadFriendData()}catch(e){alert(e.message)}}}
+       box.append(btn);
+     }
+   }catch(e){box.textContent='Ошибка поиска: '+e.message}
+ }
+ $id('findById').onclick=findPerson;$id('idSearch').addEventListener('keydown',e=>{if(e.key==='Enter')findPerson()});
+ async function openCreateGroup(){
+   if(!sbUser){alert('Сначала войдите в аккаунт.');return}
+   try{
+     await loadFriendData();
+     const friends=friendCache.filter(x=>x.status==='accepted');
+     const list=$id('sgGroupFriends');list.innerHTML='';
+     if(!friends.length){list.textContent='Сначала добавьте хотя бы одного друга.'}
+     friends.forEach(f=>{const label=document.createElement('label');label.className='sg-person';const cb=document.createElement('input');cb.type='checkbox';cb.value=f.person.id;const span=document.createElement('span');span.textContent=f.person.display_name;const small=document.createElement('small');small.textContent=f.person.public_id;span.append(small);label.append(cb,span);list.append(label)});
+     $id('sgGroupName').value='';show(groupPanel);
+   }catch(e){alert('Не удалось загрузить друзей: '+e.message)}
+ }
+ $id('sgGroupCancel').onclick=()=>hide(groupPanel);groupPanel.onclick=e=>{if(e.target===groupPanel)hide(groupPanel)};
+ $id('sgGroupCreate').onclick=async()=>{
+   const name=$id('sgGroupName').value.trim(),ids=[...$id('sgGroupFriends').querySelectorAll('input:checked')].map(x=>x.value);
+   if(!name){alert('Введите название группы.');return}
+   try{const id=await call('create_group_with_friends',{p_name:name,p_friend_ids:ids});hide(groupPanel);await loadRemoteGroups();selectChat('grp-'+id)}catch(e){alert('Не удалось создать группу: '+e.message)}
+ };
+ async function loadRemoteGroups(){
+   if(!sbUser)return;
+   const {data:members,error}=await sb.from('group_members').select('group_id').eq('user_id',sbUser.id);
+   if(error){console.warn('Group members:',error.message);return}
+   const ids=[...new Set((members||[]).map(x=>x.group_id))];
+   if(!ids.length)return;
+   const {data:groups,error:ge}=await sb.from('chat_groups').select('id,name,created_by,created_at').in('id',ids);
+   if(ge){console.warn('Groups:',ge.message);return}
+   (groups||[]).forEach(g=>{
+     const id='grp-'+g.id;let c=chats.find(x=>x.id===id);
+     if(!c){c={id,name:g.name,initial:'👥',color:'purple',status:'групповой чат',kind:'groups',messages:[]};chats.unshift(c)}
+     else{c.name=g.name;c.status='групповой чат';c.kind='groups'}
+   });
+   save();renderList();
+ }
+ async function loadGroupMessages(groupId){
+   if(active!=='grp-'+groupId)return;
+   const box=$id('messages');box.innerHTML='<div class="empty">Загрузка группы…</div>';
+   const {data:rows,error}=await sb.from('group_messages').select('id,user_id,body,created_at').eq('group_id',groupId).order('created_at',{ascending:true}).limit(150);
+   if(error){box.innerHTML='<div class="empty">Ошибка загрузки: '+escapeHtml(error.message)+'</div>';return}
+   const userIds=[...new Set((rows||[]).map(x=>x.user_id))];
+   const {data:people}=userIds.length?await sb.from('user_profiles').select('id,display_name').in('id',userIds):{data:[]};
+   const names=new Map((people||[]).map(x=>[x.id,x.display_name]));
+   box.innerHTML='';const day=document.createElement('div');day.className='day';day.textContent='Группа';box.append(day);
+   (rows||[]).forEach(m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=names.get(m.user_id)||'Пользователь';const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('group_messages').delete().eq('id',m.id);if(error)alert(error.message);else loadGroupMessages(groupId)}:null);box.append(el)});
+   box.scrollTop=box.scrollHeight;
+ }
+ const previousSelect=selectChat;
+ selectChat=function(id){previousSelect(id);if(String(id).startsWith('grp-'))loadGroupMessages(String(id).slice(4));};
+ const oldNewBtn=$id('newBtn').onclick;
+ $id('newBtn').onclick=()=>openCreateGroup();
+ const oldSubmit=$id('composer').onsubmit;
+ $id('composer').addEventListener('submit',async e=>{
+   if(!String(active).startsWith('grp-'))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!sbUser){$id('authModal').classList.add('show');return}
+   const input=$id('messageInput'),body=input.value.trim();if(!body)return;
+   input.value='';input.style.height='40px';
+   const groupId=String(active).slice(4);
+   const {error}=await sb.from('group_messages').insert({group_id:groupId,user_id:sbUser.id,body});
+   if(error){alert('Не отправлено: '+error.message);input.value=body;return}
+   loadGroupMessages(groupId);
+ },true);
+ const originalUpdateAuthUi=updateAuthUi;
+ updateAuthUi=function(){originalUpdateAuthUi();if(sbUser){ensureProfile().then(()=>{loadFriendData();loadRemoteGroups()}).catch(e=>console.warn('Profile sync:',e.message))}};
+ const originalSignIn=$id('authSignIn').onclick;
+ // Existing sign-in handler updates UI; wrapper performs data sync after it completes.
+ $id('authSignIn').onclick=async()=>{await originalSignIn();if(sbUser){try{await ensureProfile();await loadFriendData();await loadRemoteGroups()}catch(e){setAuthStatus('Вход выполнен, ошибка профиля: '+e.message)}}};
+ const originalSignUp=$id('authSignUp').onclick;
+ $id('authSignUp').onclick=async()=>{await originalSignUp();if(sbUser){try{await ensureProfile();await loadFriendData();await loadRemoteGroups()}catch(e){setAuthStatus('Аккаунт создан, ошибка профиля: '+e.message)}}};
+ sb.auth.onAuthStateChange((_event,session)=>{sbUser=session?.user||null;if(sbUser){setTimeout(async()=>{try{await ensureProfile();await loadFriendData();await loadRemoteGroups()}catch(e){console.warn(e.message)}},0)}});
+ if(sbUser){ensureProfile().then(()=>{loadFriendData();loadRemoteGroups()}).catch(e=>console.warn(e.message))}
+ const channel=sb.channel('snow-global-groups-live').on('postgres_changes',{event:'*',schema:'public',table:'group_messages'},payload=>{if(String(active)==='grp-'+payload.new?.group_id||String(active)==='grp-'+payload.old?.group_id)loadGroupMessages(String(active).slice(4))}).subscribe();
+})();
+
 </script></body></html>
