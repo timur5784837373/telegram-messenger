@@ -133,7 +133,7 @@ $('#createChat').onclick=()=>{let name=$('#newName').value.trim();if(!name)retur
 $('#search').oninput=renderList;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderList()});
 $('#backBtn').onclick=()=>app.classList.remove('openchat');$('#menuBtn').onclick=()=>document.body.classList.toggle('dark');$('#profileBtn').onclick=()=>{document.body.classList.toggle('dark')};
 $('#attachBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=()=>{let f=$('#fileInput').files[0];if(f)$('#messageInput').value+='[Файл: '+f.name+'] ';};
-renderList();if(active)selectChat(active);
+renderList();active='';app.classList.remove('openchat');
 const PROFILE_KEY='snow_global_profile_v1';
 function makeProfileId(){return 'SG-'+Math.random().toString(36).slice(2,8).toUpperCase()}
 let profile=readJSON(PROFILE_KEY,null)||{name:'Пользователь',bio:'',id:makeProfileId(),avatar:''};if(!profile||typeof profile!=='object')profile={name:'Пользователь',bio:'',id:makeProfileId(),avatar:''};
