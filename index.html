@@ -565,7 +565,7 @@ sb.auth.getSession().then(({data,error})=>{
    originalRenderList();
    chats=oldChats;
    const q=$('#search').value.toLowerCase();
-   const hidden=getHidden();const visible=chats.filter(c=>!hidden.has(String(c.id))&&(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
+   const hiddenSet=getHidden();const visible=chats.filter(c=>!hiddenSet.has(String(c.id))&&(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
    document.querySelectorAll('#chatlist .chatrow').forEach((row,index)=>{
      if(row.querySelector('.chat-delete'))return;
      const item=visible[index];if(!item||item.id==='global'||item.id==='saved')return;
