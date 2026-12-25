@@ -570,7 +570,7 @@ sb.auth.getSession().then(({data,error})=>{
      if(row.querySelector('.chat-delete'))return;
      const item=visible[index];if(!item||item.id==='global'||item.id==='saved')return;
      const del=document.createElement('span');
-     del.className='chat-delete';del.textContent='×';del.title='Удалить чат';del.setAttribute('role','button');del.setAttribute('aria-label','Удалить чат');del.tabIndex=0;
+     del.className='chat-delete';del.dataset.chatId=String(item.id);del.textContent='×';del.title='Удалить чат';del.setAttribute('role','button');del.setAttribute('aria-label','Удалить чат');del.tabIndex=0;
      const remove=async e=>{
        e.preventDefault();e.stopPropagation();
        const rowItem=chats.find(c=>c.id===item.id);
@@ -592,6 +592,23 @@ sb.auth.getSession().then(({data,error})=>{
      row.append(del);
    });
  };
+/* Reliable chat deletion by stable chat ID */
+document.addEventListener('click',async e=>{
+ const del=e.target.closest('#chatlist .chat-delete');if(!del)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ const id=del.dataset.chatId;if(!id)return;
+ const item=chats.find(c=>String(c.id)===String(id));if(!item)return;
+ if(!confirm('Удалить чат «'+item.name+'»?'))return;
+ if(String(id).startsWith('grp-')&&sbUser){
+   const {error}=await sb.from('group_members').delete().eq('group_id',String(id).slice(4)).eq('user_id',sbUser.id);
+   if(error){alert('Не удалось покинуть группу: '+error.message);return}
+ }
+ const hidden=getHidden();hidden.add(String(id));localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
+ const index=chats.findIndex(c=>String(c.id)===String(id));if(index>=0)chats.splice(index,1);
+ save();
+ if(String(active)===String(id)){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
+ renderList();
+},true);
  const composer=$('#composer');
  const voiceBtn=document.createElement('button');
  voiceBtn.type='button';voiceBtn.className='voice-record';voiceBtn.id='voiceRecordBtn';voiceBtn.title='Записать голосовое сообщение';voiceBtn.setAttribute('aria-label','Записать голосовое сообщение');voiceBtn.textContent='🎙';
@@ -993,7 +1010,7 @@ if ('serviceWorker' in navigator) {
      const box=$('#sgiMembers');box.innerHTML='';
      (people||[]).forEach(p=>{const row=document.createElement('div');row.className='sg-member';const n=document.createElement('div');n.textContent=p.display_name||'Пользователь';const small=document.createElement('small');small.textContent=p.public_id||'';n.append(small);row.append(n);box.append(row)});
      if(!people?.length)box.textContent='Список участников пуст.';
-     let inviteBtn=document.getElementById('sgiDirectInvite');if(!inviteBtn){inviteBtn=document.createElement('button');inviteBtn.id='sgiDirectInvite';inviteBtn.type='button';inviteBtn.className='primary';inviteBtn.textContent='＋ Добавить друга';box.after(inviteBtn)}inviteBtn.style.display=g?.created_by===sbUser?.id?'inline-flex':'none';inviteBtn.onclick=async()=>{settingsBox.style.display='block';$('#sgiInviteList').style.display='flex';$('#sgiInviteStatus').textContent='Выбери друзей для добавления';await loadInviteFriends(id,ids)};
+     let inviteBtn=document.getElementById('sgiDirectInvite');if(!inviteBtn){inviteBtn=document.createElement('button');inviteBtn.id='sgiDirectInvite';inviteBtn.type='button';inviteBtn.className='primary';inviteBtn.textContent='＋ Добавить друга';box.after(inviteBtn)}inviteBtn.style.display=g?.created_by===sbUser?.id?'inline-flex':'none';inviteBtn.onclick=async()=>{inviteBtn.disabled=true;settingsBox.style.display='block';$('#sgiInviteList').style.display='flex';$('#sgiInviteStatus').textContent='Загружаем друзей…';await loadInviteFriends(id,ids);$('#sgiInviteStatus').textContent='Отметь друзей и нажми «Добавить выбранных».';inviteBtn.disabled=false};
      const isCreator=g?.created_by===sbUser?.id,settingsBtn=$('#sgiSettingsToggle'),settingsBox=$('#sgiSettings');
      settingsBtn.style.display='none';
      settingsBtn.onclick=()=>{settingsBox.style.display=settingsBox.style.display==='none'?'block':'none';if(settingsBox.style.display==='block')loadInviteFriends(id,ids)};
