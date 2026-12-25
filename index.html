@@ -109,6 +109,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 #chatlist.friends-mode{display:none}
 @media(max-width:700px){.friends-tools{padding-left:12px;padding-right:12px}.filters{gap:4px}.filter{padding:7px 10px}}
 </style>
+<style id="sg-add-friend-header-style">
+.sg-add-to-group{flex:none;border:1px solid var(--line);border-radius:10px;background:var(--hover);color:var(--text);padding:9px 12px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}
+.sg-add-to-group:active{transform:scale(.98)}
+@media(max-width:520px){.sg-add-to-group{padding:8px;font-size:12px}.chathead{gap:6px}}
+</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
@@ -116,7 +121,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 <div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button><button class="filter" data-filter="friends">Друзья</button></div>
 <div class="friends-tools" id="friendsTools"><div class="id-search"><input id="idSearch" placeholder="Введи ID друга (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Добавить</button></div><div id="idResult" class="id-result"></div></div>
 <div class="chatlist" id="chatlist"></div></aside>
-<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Профиль собеседника">ⓘ</button></header>
+<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="sg-add-to-group" id="sgAddToGroupBtn" type="button" style="display:none">＋ Добавить друга</button><button class="iconbtn" id="profileBtn" title="Профиль собеседника">ⓘ</button></header>
 <section class="messages" id="messages"><div class="empty">Выберите чат, чтобы начать общение</div></section>
 <div class="composerwrap"><form class="composer" id="composer"><button class="iconbtn" type="button" id="attachBtn" title="Прикрепить файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение..." disabled></textarea><button class="send" type="submit" title="Отправить">➤</button></form></div>
 </main></div>
@@ -455,7 +460,7 @@ sb.auth.getSession().then(({data,error})=>{
    box.scrollTop=box.scrollHeight;
  }
  const previousSelect=selectChat;
- selectChat=function(id){previousSelect(id);const isGroup=String(id).startsWith('grp-');const chat=chats.find(x=>String(x.id)===String(id));const avatar=$id('headAvatar'),info=$id('profileBtn');if(isGroup){avatar.style.backgroundImage=chat?.avatarUrl?'url("'+chat.avatarUrl+'")':'';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center';avatar.textContent=chat?.avatarUrl?'':(chat?.initial||'👥');info.textContent='⚙';info.title='Настройки группы';loadGroupMessages(String(id).slice(4))}else{avatar.style.backgroundImage='';info.textContent='ⓘ';info.title='Профиль собеседника'}};
+ selectChat=function(id){previousSelect(id);const isGroup=String(id).startsWith('grp-');const chat=chats.find(x=>String(x.id)===String(id));const avatar=$id('headAvatar'),info=$id('profileBtn'),addBtn=$id('sgAddToGroupBtn');addBtn.style.display=isGroup?'inline-flex':'none';if(isGroup){avatar.style.backgroundImage=chat?.avatarUrl?'url("'+chat.avatarUrl+'")':'';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center';avatar.textContent=chat?.avatarUrl?'':(chat?.initial||'👥');info.textContent='⚙';info.title='Настройки группы';loadGroupMessages(String(id).slice(4))}else{avatar.style.backgroundImage='';info.textContent='ⓘ';info.title='Профиль собеседника'}};
  const oldNewBtn=$id('newBtn').onclick;
  $id('newBtn').onclick=()=>openCreateGroup();
  const oldSubmit=$id('composer').onsubmit;
@@ -982,12 +987,14 @@ if ('serviceWorker' in navigator) {
      settingsBtn.onclick=()=>{settingsBox.style.display=settingsBox.style.display==='none'?'block':'none';if(settingsBox.style.display==='block')loadInviteFriends(id,ids)};
      $('#sgiImageInput').onchange=async ev=>{const file=ev.target.files?.[0];if(!file)return;try{const ext=(file.type.split('/')[1]||'jpeg').replace('jpeg','jpg'),path=id+'/'+sbUser.id+'.'+ext;const up=await sb.storage.from('snow-group-images').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'});if(up.error)throw up.error;const url=sb.storage.from('snow-group-images').getPublicUrl(path).data.publicUrl+'?v='+Date.now();const {error}=await sb.from('chat_groups').update({avatar_url:url}).eq('id',id).eq('created_by',sbUser.id);if(error)throw error;cover.style.backgroundImage='url("'+url+'")';cover.textContent='';const chat=chats.find(x=>x.id==='grp-'+id);if(chat)chat.avatarUrl=url;$('#headAvatar').style.backgroundImage='url("'+url+'")';$('#headAvatar').style.backgroundSize='cover';$('#headAvatar').textContent='';$('#sgiInviteStatus').textContent='Изображение группы обновлено.'}catch(err){$('#sgiInviteStatus').textContent='Ошибка изображения: '+err.message}finally{ev.target.value=''}};
      $('#sgiAddSelected').onclick=async()=>{const chosen=[...$('#sgiInviteList').querySelectorAll('input:checked')].map(x=>x.value);if(!chosen.length){$('#sgiInviteStatus').textContent='Выбери хотя бы одного друга.';return}const btn=$('#sgiAddSelected');btn.disabled=true;$('#sgiInviteStatus').textContent='Добавление…';try{for(const uid of chosen){const {error}=await sb.rpc('add_group_member',{p_group_id:String(id),p_user_id:uid});if(error)throw error}$('#sgiInviteStatus').textContent='Участники добавлены.';await refreshGroupInfo(id,name)}catch(err){$('#sgiInviteStatus').textContent='Ошибка: '+err.message}finally{btn.disabled=false}};
+     if(window.sgOpenGroupInvites){window.sgOpenGroupInvites=false;if(isCreator){settingsBox.style.display='block';await loadInviteFriends(id,ids);$('#sgiInviteStatus').textContent='Выбери друзей, которых нужно добавить.'}else{$('#sgiInviteStatus').textContent='Добавлять участников может только создатель группы.';settingsBox.style.display='block'}}
      if(isCreator){
        const edit=document.createElement('button');edit.className='secondary sg-group-edit';edit.textContent='Изменить описание';
        edit.onclick=async()=>{const value=prompt('Описание группы:',g.description||'');if(value===null)return;const {error}=await sb.from('chat_groups').update({description:value.trim().slice(0,240)}).eq('id',id).eq('created_by',sbUser.id);if(error)say(error);else $('#sgiAbout').textContent=value.trim()||'Описание группы пока не добавлено.'};$('#sgiMembers').before(edit);
      }
    }catch(err){$('#sgiAbout').textContent='Не удалось загрузить информацию: '+err.message}
  },true);
+ $('#sgAddToGroupBtn').onclick=()=>{window.sgOpenGroupInvites=true;$('#profileBtn').click()};
  $('#sgiClose').onclick=()=>profileInfo.classList.remove('show');profileInfo.onclick=e=>{if(e.target===profileInfo)profileInfo.classList.remove('show')};
  const groupPanel=document.getElementById('groupPanel');
  if(groupPanel&&!document.getElementById('sgGroupDescription')){
