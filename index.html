@@ -93,11 +93,21 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 @media(max-width:700px){.app:not(.openchat) .main{display:none}.home-screen{display:none}}
 @media(max-width:420px){.top{height:56px}.brand{font-size:14px!important;letter-spacing:0!important}.id-search{gap:5px}.id-find{padding:0 10px}.filters{padding-bottom:10px}.chatrow{padding-top:11px;padding-bottom:11px}}
 </style>
+
+<style id="friends-filter-layout">
+.friends-tools{display:none;padding:2px 12px 10px}
+.friends-tools.show{display:block}
+.friends-tools .id-search{padding:0 0 8px}
+.friends-tools #friendsBtn{width:100%;margin:0 0 4px}
+#chatlist.friends-mode{display:none}
+@media(max-width:700px){.friends-tools{padding-left:12px;padding-right:12px}.filters{gap:4px}.filter{padding:7px 10px}}
+</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
-<div class="search"><input id="search" placeholder="Поиск чатов" autocomplete="off"></div><div class="id-search"><input id="idSearch" placeholder="Найти человека по ID (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Найти</button></div><div id="idResult" class="id-result"></div>
-<div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button></div>
+<div class="search"><input id="search" placeholder="Поиск чатов" autocomplete="off"></div>
+<div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button><button class="filter" data-filter="friends">Друзья</button></div>
+<div class="friends-tools" id="friendsTools"><div class="id-search"><input id="idSearch" placeholder="Введи ID друга (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Добавить</button></div><div id="idResult" class="id-result"></div></div>
 <div class="chatlist" id="chatlist"></div></aside>
 <main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Профиль собеседника">ⓘ</button></header>
 <section class="messages" id="messages"><div class="empty">Выберите чат, чтобы начать общение</div></section>
@@ -148,7 +158,7 @@ $('#messageInput').addEventListener('input',e=>{e.target.style.height='40px';e.t
 function openModal(){$('#newName').value='';$('#modalbg').classList.add('show');$('#newName').focus()}
 $('#newBtn').onclick=openModal;$('#cancelModal').onclick=()=>$('#modalbg').classList.remove('show');$('#modalbg').onclick=e=>{if(e.target.id==='modalbg')$('#modalbg').classList.remove('show')};
 $('#createChat').onclick=()=>{let name=$('#newName').value.trim();if(!name)return;let c={id:'c'+Date.now(),name,initial:initials(name),color:['green','orange','purple'][chats.length%3],status:'был(а) недавно',kind:'personal',messages:[]};chats.unshift(c);save();$('#modalbg').classList.remove('show');selectChat(c.id)};
-$('#search').oninput=renderList;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderList()});
+$('#search').oninput=renderList;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{const friends=b.dataset.filter==='friends';filter=friends?'all':b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));$('#friendsTools')?.classList.toggle('show',friends);$('#chatlist')?.classList.toggle('friends-mode',friends);if(!friends)renderList()});
 $('#backBtn').onclick=()=>app.classList.remove('openchat');$('#menuBtn').onclick=()=>document.body.classList.toggle('dark');$('#profileBtn').onclick=()=>{document.body.classList.toggle('dark')};
 $('#attachBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=()=>{let f=$('#fileInput').files[0];if(f)$('#messageInput').value+='[Файл: '+f.name+'] ';};
 renderList();active='';app.classList.remove('openchat');
@@ -318,7 +328,7 @@ sb.auth.getSession().then(({data,error})=>{
  .sg-person input{width:auto;margin:0}
  `;
  document.head.append(style);
- const friendsBtn=document.createElement('button');friendsBtn.id='friendsBtn';friendsBtn.textContent='♧ Друзья и заявки';$id('idResult').after(friendsBtn);
+ const friendsBtn=document.createElement('button');friendsBtn.id='friendsBtn';friendsBtn.textContent='Открыть список друзей и заявок';$id('idResult').after(friendsBtn);
  const homeFriends=document.getElementById('homeFindFriends');if(homeFriends)homeFriends.onclick=()=>friendsBtn.click();
  const homeGlobal=document.getElementById('homeOpenGlobal');if(homeGlobal)homeGlobal.onclick=()=>selectChat('global');
  const panel=document.createElement('div');panel.id='friendsPanel';panel.className='sg-panel';
