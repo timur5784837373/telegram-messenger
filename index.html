@@ -53,13 +53,15 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 .secondary{padding:9px 12px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:var(--hover)}
 .profile-actions{flex-wrap:wrap}.profile-note{margin-top:12px;line-height:1.45}
 .brand{font-size:17px}
+
+.id-search{display:flex;gap:6px;padding:0 12px 10px}.id-search input{min-width:0;flex:1;background:#0f1d30;border:1px solid #31445d;border-radius:20px;padding:10px 12px;color:var(--text);outline:0;font-size:13px}.id-find{background:linear-gradient(145deg,#df5963,#b93449);color:#fff;border-radius:18px;padding:0 13px;font-size:13px;font-weight:650}.id-result{display:none;margin:0 12px 10px;padding:11px;border:1px solid #344a63;background:#192b41;border-radius:12px;font-size:13px}.id-result.show{display:block}.id-result strong{display:block;margin-bottom:3px}.msg-tools{display:flex;justify-content:flex-end;margin-top:3px}.delete-msg{font-size:11px;color:#ff9da4;padding:2px 6px;border-radius:6px}.delete-msg:hover{background:#d94b5522}.msg{position:relative}
 </style></head>
 <body><div class="app" id="app">
-<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
-<div class="search"><input id="search" placeholder="Поиск" autocomplete="off"></div>
+<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button class="iconbtn" id="sidebarProfileBtn" title="Мой профиль">👤</button><button class="iconbtn" id="newBtn" title="Новое сообщение">✎</button></div>
+<div class="search"><input id="search" placeholder="Поиск чатов" autocomplete="off"></div><div class="id-search"><input id="idSearch" placeholder="Найти человека по ID (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Найти</button></div><div id="idResult" class="id-result"></div>
 <div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button></div>
 <div class="chatlist" id="chatlist"></div></aside>
-<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Мой профиль">👤</button></header>
+<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Профиль собеседника">ⓘ</button></header>
 <section class="messages" id="messages"><div class="empty">Выберите чат, чтобы начать общение</div></section>
 <div class="composerwrap"><form class="composer" id="composer"><button class="iconbtn" type="button" id="attachBtn" title="Прикрепить файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение..." disabled></textarea><button class="send" type="submit" title="Отправить">➤</button></form></div>
 </main><button class="fab" id="fab" title="Новое сообщение">✎</button></div>
@@ -71,7 +73,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
  <label class="muted" for="profileBio">Описание</label><textarea id="profileBio" maxlength="160" placeholder="Расскажите немного о себе" rows="3"></textarea>
  <div class="profile-idrow"><div><div class="muted">Ваш ID</div><strong id="profileId">SG-000000</strong></div><button class="secondary" id="copyProfileId">Копировать</button></div>
  <input type="file" id="avatarUpload" accept="image/*" hidden><div class="modalactions profile-actions"><button id="chooseAvatar" class="secondary">Изменить аватар</button><button id="closeProfile">Закрыть</button><button class="primary" id="saveProfile">Сохранить</button></div>
- <div class="muted profile-note">Профиль пока сохраняется на этом устройстве. Для видимости другим пользователям потребуется подключить сервер и базу данных.</div>
+ <div class="muted profile-note">Профиль сохраняется на этом устройстве. Поиск пока находит только локально сохранённый профиль: для поиска пользователей на разных телефонах нужен общий сервер.</div>
 </div></div>
 <script>
 const $=s=>document.querySelector(s), app=$('#app');
@@ -81,7 +83,7 @@ function save(){localStorage.setItem('tg_demo_chats',JSON.stringify(chats))}
 function initials(n){return n.trim().slice(0,1).toUpperCase()||'?'}
 function renderList(){let q=$('#search').value.toLowerCase();$('#chatlist').innerHTML='';chats.filter(c=>(filter==='all'||c.kind===filter)&&c.name.toLowerCase().includes(q)).forEach(c=>{let last=c.messages.at(-1);let b=document.createElement('button');b.className='chatrow'+(c.id===active?' active':'');b.innerHTML='<div class="avatar '+c.color+'"></div><div class="chatmeta"><div class="chatline"><span class="chatname"></span><span class="time"></span></div><div class="preview"></div></div>';b.querySelector('.avatar').textContent=c.initial;b.querySelector('.chatname').textContent=c.name;b.querySelector('.time').textContent=last?.time||'';b.querySelector('.preview').textContent=last?.text||'Нет сообщений';b.onclick=()=>selectChat(c.id);$('#chatlist').append(b)})}
 function selectChat(id){active=id;let c=chats.find(x=>x.id===id);if(!c)return;app.classList.add('openchat');$('#headAvatar').textContent=c.initial;$('#headAvatar').className='avatar '+c.color;$('#headName').textContent=c.name;$('#headStatus').textContent=c.status||'был(а) недавно';$('#messageInput').disabled=false;renderMessages();renderList();$('#messageInput').focus()}
-function renderMessages(){let c=chats.find(x=>x.id===active),box=$('#messages');box.innerHTML='';if(!c){box.innerHTML='<div class="empty">Выберите чат, чтобы начать общение</div>';return}let day=document.createElement('div');day.className='day';day.textContent='Сегодня';box.append(day);c.messages.forEach(m=>{let el=document.createElement('div');el.className='msg'+(m.mine?' mine':'');let t=document.createElement('div');t.textContent=m.text;let tm=document.createElement('div');tm.className='msgtime';tm.textContent=m.time+(m.mine?' ✓✓':'');el.append(t,tm);box.append(el)});box.scrollTop=box.scrollHeight}
+function renderMessages(){let c=chats.find(x=>x.id===active),box=$('#messages');box.innerHTML='';if(!c){box.innerHTML='<div class="empty">Выберите чат, чтобы начать общение</div>';return}let day=document.createElement('div');day.className='day';day.textContent='Сегодня';box.append(day);c.messages.forEach(m=>{let el=document.createElement('div');el.className='msg'+(m.mine?' mine':'');let t=document.createElement('div');t.textContent=m.text;let tm=document.createElement('div');tm.className='msgtime';tm.textContent=m.time+(m.mine?' ✓✓':'');el.append(t,tm);if(m.mine){let tools=document.createElement('div');tools.className='msg-tools';let del=document.createElement('button');del.className='delete-msg';del.type='button';del.textContent='Удалить';del.onclick=()=>{if(!confirm('Удалить это сообщение?'))return;let idx=c.messages.indexOf(m);if(idx>=0)c.messages.splice(idx,1);save();renderMessages();renderList()};tools.append(del);el.append(tools)}box.append(el)});box.scrollTop=box.scrollHeight}
 $('#composer').addEventListener('submit',e=>{e.preventDefault();let input=$('#messageInput'),value=input.value.trim(),c=chats.find(x=>x.id===active);if(!value||!c)return;c.messages.push({text:value,mine:true,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});input.value='';input.style.height='40px';save();renderMessages();renderList()});
 $('#messageInput').addEventListener('input',e=>{e.target.style.height='40px';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});
 function openModal(){$('#newName').value='';$('#modalbg').classList.add('show');$('#newName').focus()}
@@ -102,6 +104,22 @@ $('#profileModal').onclick=e=>{if(e.target.id==='profileModal')$('#profileModal'
 $('#chooseAvatar').onclick=()=>$('#avatarUpload').click();
 $('#avatarUpload').onchange=()=>{let file=$('#avatarUpload').files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Выберите изображение.');return}if(file.size>3*1024*1024){alert('Размер аватарки должен быть до 3 МБ.');return}let reader=new FileReader();reader.onload=()=>{profile.avatar=reader.result;renderProfilePreview()};reader.readAsDataURL(file)};
 $('#saveProfile').onclick=()=>{let name=$('#profileName').value.trim();if(!name){alert('Введите имя.');return}profile.name=name;profile.bio=$('#profileBio').value.trim();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));$('#profileModal').classList.remove('show');};
+if(!profile.id){profile.id=makeProfileId();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}
 $('#copyProfileId').onclick=()=>{let id=profile.id;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(id).then(()=>alert('ID скопирован: '+id)).catch(()=>alert('Ваш ID: '+id));else alert('Ваш ID: '+id)};
 
+
+$('#sidebarProfileBtn').onclick=openProfile;
+$('#findById').onclick=()=>{
+ const raw=$('#idSearch').value.trim().toUpperCase();
+ const result=$('#idResult');result.classList.add('show');result.innerHTML='';
+ if(!raw){result.textContent='Введи ID пользователя.';return}
+ if(raw===profile.id.toUpperCase()){
+   let title=document.createElement('strong');title.textContent=profile.name;
+   let desc=document.createElement('div');desc.textContent='Это твой профиль · '+profile.id;
+   let bio=document.createElement('div');bio.textContent=profile.bio||'Описание не заполнено';
+   result.append(title,desc,bio);return;
+ }
+ result.textContent='Пользователь с таким ID не найден среди локально сохранённых профилей. Для глобального поиска нужно подключить общую базу пользователей.';
+};
+$('#idSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('#findById').click()});
 </script></body></html>
