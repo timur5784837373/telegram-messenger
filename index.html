@@ -503,4 +503,114 @@ sb.auth.getSession().then(({data,error})=>{
     if(signIn)signIn.disabled=true;if(signUp)signUp.disabled=true;
   }
 })();
-</script></body></html>
+</script>
+<script>
+/* Snow Global: chat removal + voice messages */
+(()=>{
+ const $=s=>document.querySelector(s);
+ const style=document.createElement('style');
+ style.textContent=".chatrow{position:relative;padding-right:42px}.chat-delete{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#ff9da4;background:#d94b5518;font-size:19px;z-index:2;cursor:pointer}.voice-record{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#243b55;color:#f6d88c;font-size:19px;border:1px solid #ffffff20}.voice-record.recording{background:#b93449;color:#fff;animation:voicePulse 1.2s infinite}.voice-record:disabled{opacity:.5}@keyframes voicePulse{50%{box-shadow:0 0 0 7px #df596333}}.voice-player{display:flex;align-items:center;gap:10px;min-width:190px;max-width:min(280px,70vw);padding:4px 2px}.voice-play{width:38px;height:38px;flex:none;border-radius:50%;background:#229ed9;color:#fff;display:grid;place-items:center}.voice-track{flex:1;min-width:0}.voice-track audio{display:block;width:100%;height:34px;max-width:220px}.voice-caption{font-size:11px;color:var(--muted);margin-top:2px}@media(max-width:700px){.chat-delete{right:5px}.voice-player{max-width:68vw}}";
+ document.head.append(style);
+ const originalRenderList=renderList;
+ renderList=function(){
+   originalRenderList();
+   const q=$('#search').value.toLowerCase();
+   const visible=chats.filter(c=>(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
+   document.querySelectorAll('#chatlist .chatrow').forEach((row,index)=>{
+     if(row.querySelector('.chat-delete'))return;
+     const item=visible[index];if(!item||item.id==='global'||item.id==='saved')return;
+     const del=document.createElement('span');
+     del.className='chat-delete';del.textContent='×';del.title='Удалить чат';del.setAttribute('role','button');del.setAttribute('aria-label','Удалить чат');del.tabIndex=0;
+     const remove=async e=>{
+       e.preventDefault();e.stopPropagation();
+       if(!confirm('Удалить чат «'+item.name+'»?'))return;
+       if(String(item.id).startsWith('grp-')&&sbUser){
+         const groupId=String(item.id).slice(4);
+         const result=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id);
+         if(result.error){alert('Не удалось покинуть группу: '+result.error.message);return}
+       }
+       const index=chats.findIndex(c=>c.id===item.id);if(index>=0)chats.splice(index,1);
+       save();
+       if(active===item.id){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
+       renderList();
+     };
+     del.addEventListener('click',remove);del.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){remove(e)}});
+     row.append(del);
+   });
+ };
+ const composer=$('#composer');
+ const voiceBtn=document.createElement('button');
+ voiceBtn.type='button';voiceBtn.className='voice-record';voiceBtn.id='voiceRecordBtn';voiceBtn.title='Записать голосовое сообщение';voiceBtn.setAttribute('aria-label','Записать голосовое сообщение');voiceBtn.textContent='🎙';
+ composer.insertBefore(voiceBtn,composer.querySelector('.send'));
+ let recorder=null,stream=null,chunks=[],recording=false,startedAt=0;
+ const setVoiceState=on=>{recording=on;voiceBtn.classList.toggle('recording',on);voiceBtn.textContent=on?'■':'🎙';voiceBtn.title=on?'Остановить и отправить запись':'Записать голосовое сообщение'};
+ async function sendVoice(blob,duration){
+   if(!sbUser){$('#authModal').classList.add('show');throw new Error('Войдите в аккаунт, чтобы отправить голосовое сообщение.')}
+   const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
+   const path=sbUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+   const uploaded=await sb.storage.from('voice-messages').upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});
+   if(uploaded.error)throw new Error('Не удалось загрузить аудио: '+uploaded.error.message);
+   const body='VOICE:'+path+'|'+Math.max(1,Math.round(duration));
+   if(active==='global'){
+     const display_name=(profile.name||sbUser.email?.split('@')[0]||'Пользователь').slice(0,32);
+     const result=await sb.from('global_messages').insert({user_id:sbUser.id,display_name,body});
+     if(result.error)throw result.error;await loadGlobalMessages();
+   }else if(String(active).startsWith('grp-')){
+     const groupId=String(active).slice(4);
+     const result=await sb.from('group_messages').insert({group_id:groupId,user_id:sbUser.id,body});
+     if(result.error)throw result.error;selectChat(active);
+   }else{
+     const chat=chats.find(c=>c.id===active);if(!chat)throw new Error('Сначала выберите чат.');
+     chat.messages.push({text:body,mine:true,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
+     save();renderMessages();renderList();
+   }
+ }
+ voiceBtn.onclick=async()=>{
+   if(!recording){
+     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert('Запись аудио не поддерживается этим браузером. Откройте сайт в актуальном Chrome.');return}
+     try{
+       stream=await navigator.mediaDevices.getUserMedia({audio:true});
+       const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported?.(x));
+       recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+       chunks=[];startedAt=Date.now();
+       recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+       recorder.onerror=()=>{setVoiceState(false);stream?.getTracks().forEach(t=>t.stop());alert('Ошибка записи аудио.')};
+       recorder.onstop=async()=>{
+         const duration=(Date.now()-startedAt)/1000;
+         stream?.getTracks().forEach(t=>t.stop());stream=null;
+         const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+         setVoiceState(false);voiceBtn.disabled=true;
+         try{if(blob.size)await sendVoice(blob,duration);else alert('Запись получилась пустой.')}
+         catch(e){alert(e.message||'Не удалось отправить голосовое сообщение.')}
+         finally{voiceBtn.disabled=false}
+       };
+       recorder.start();setVoiceState(true);
+     }catch(e){alert('Нет доступа к микрофону: '+(e.message||e))}
+   }else if(recorder&&recorder.state!=='inactive'){recorder.stop()}
+ };
+ const parseVoice=value=>{const m=String(value||'').match(/^VOICE:([^|]+)\|(\d+)/);return m?{path:m[1],duration:Number(m[2])}:null};
+ async function patchVoicePlayers(){
+   const nodes=[...$('#messages').querySelectorAll('.msg')];
+   for(const node of nodes){
+     const textNode=[...node.children].find(n=>n.textContent.startsWith('VOICE:'));
+     if(!textNode||node.querySelector('.voice-player'))continue;
+     const voice=parseVoice(textNode.textContent);if(!voice)continue;
+     const player=document.createElement('div');player.className='voice-player';
+     const button=document.createElement('button');button.type='button';button.className='voice-play';button.textContent='▶';button.title='Воспроизвести';
+     const track=document.createElement('div');track.className='voice-track';
+     const audio=document.createElement('audio');audio.controls=true;audio.preload='none';
+     const caption=document.createElement('div');caption.className='voice-caption';caption.textContent='Голосовое сообщение · '+Math.floor(voice.duration/60)+':'+String(voice.duration%60).padStart(2,'0');
+     track.append(audio,caption);player.append(button,track);textNode.replaceWith(player);
+     const result=await sb.storage.from('voice-messages').createSignedUrl(voice.path,3600);
+     if(result.error){caption.textContent='Аудио недоступно: '+result.error.message;button.disabled=true;continue}
+     audio.src=result.data.signedUrl;button.onclick=()=>{if(audio.paused)audio.play().catch(()=>{});else audio.pause()};
+     audio.onplay=()=>button.textContent='Ⅱ';audio.onpause=()=>button.textContent='▶';audio.onended=()=>button.textContent='▶';
+   }
+ }
+ const observer=new MutationObserver(()=>{patchVoicePlayers()});
+ observer.observe($('#messages'),{childList:true,subtree:true});
+ window.addEventListener('beforeunload',()=>stream?.getTracks().forEach(t=>t.stop()));
+})();
+</script>
+
+</body></html>
