@@ -55,7 +55,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 #authBtn{flex:none;width:auto;min-width:0;height:32px;padding:0 9px;border-radius:9px;font-size:12px;white-space:nowrap;background:#263b55;border:1px solid #ffffff24;color:#f6d88c}.brand{font-size:17px;white-space:nowrap;flex:1;min-width:0}.top{gap:7px;padding:0 9px}.top .iconbtn{flex:none}.top #newBtn{font-size:0}.top #newBtn::before{content:"＋";font-size:22px}@media(max-width:700px){.brand{font-size:13px;letter-spacing:-.25px}.top{gap:4px;padding:0 6px}.top .iconbtn{width:34px;height:38px}#authBtn{height:29px;padding:0 6px;font-size:11px}.top #newBtn{font-size:0}}
 
 .id-search{display:flex;gap:6px;padding:0 12px 10px}.id-search input{min-width:0;flex:1;background:#0f1d30;border:1px solid #31445d;border-radius:20px;padding:10px 12px;color:var(--text);outline:0;font-size:13px}.id-find{background:linear-gradient(145deg,#df5963,#b93449);color:#fff;border-radius:18px;padding:0 13px;font-size:13px;font-weight:650}.id-result{display:none;margin:0 12px 10px;padding:11px;border:1px solid #344a63;background:#192b41;border-radius:12px;font-size:13px}.id-result.show{display:block}.id-result strong{display:block;margin-bottom:3px}.msg-tools{display:flex;justify-content:flex-end;margin-top:3px}.delete-msg{font-size:11px;color:#ff9da4;padding:2px 6px;border-radius:6px}.delete-msg:hover{background:#d94b5522}.msg{position:relative}
-.message-menu-wrap{position:absolute;left:-34px;top:50%;transform:translateY(-50%);z-index:8}.message-dots{width:28px;height:32px;border-radius:8px;color:#f6d88c;background:#263b55;font-size:22px;line-height:1;display:grid;place-items:center;opacity:1;border:1px solid #ffffff25}.message-dots:hover{background:#ffffff18;color:#fff}.message-menu{display:none;position:absolute;left:25px;top:50%;transform:translateY(-50%);min-width:145px;background:#1b2d45;border:1px solid #40556d;border-radius:10px;padding:5px;box-shadow:0 8px 24px #0007}.message-menu.show{display:block}.message-menu button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:7px;color:#f4f7fb;font-size:13px}.message-menu button:hover{background:#ffffff14}.msg{position:relative;margin-left:28px}.msg.mine{margin-left:28px}@media(max-width:700px){.message-menu-wrap{left:-32px}.message-menu{left:27px}}\n</style></head>
+.message-menu-wrap{position:absolute;left:-34px;top:50%;transform:translateY(-50%);z-index:8}.message-dots{width:28px;height:32px;border-radius:8px;color:#f6d88c;background:#263b55;font-size:22px;line-height:1;display:grid;place-items:center;opacity:1;border:1px solid #ffffff25}.message-dots:hover{background:#ffffff18;color:#fff}.message-menu{display:none;position:absolute;left:25px;top:50%;transform:translateY(-50%);min-width:145px;background:#1b2d45;border:1px solid #40556d;border-radius:10px;padding:5px;box-shadow:0 8px 24px #0007}.message-menu.show{display:block}.message-menu button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:7px;color:#f4f7fb;font-size:13px}.message-menu button:hover{background:#ffffff14}.msg{position:relative;margin-left:28px}.msg.mine{margin-left:28px}@media(max-width:700px){.message-menu-wrap{left:-32px}.message-menu{left:27px}}\n/* Скрываем старую плавающую кнопку даже если осталась в кэше разметки */\n#fab,.fab{display:none!important}\n#authSignOut{padding:10px 14px;border-radius:9px;font-weight:650;background:#9f3443;color:#fff;border:1px solid #ffffff30}\n#authSignOut:disabled{opacity:.6}\n</style></head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow messenger Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="iconbtn" id="sidebarProfileBtn" title="Мой профиль">👤</button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
 <div class="search"><input id="search" placeholder="Поиск чатов" autocomplete="off"></div><div class="id-search"><input id="idSearch" placeholder="Найти человека по ID (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Найти</button></div><div id="idResult" class="id-result"></div>
@@ -151,16 +151,17 @@ const baseSelectChat = selectChat;
 selectChat = function(id){ baseSelectChat(id); if(id==='global') loadGlobalMessages(); };
 function setAuthStatus(s){ $('#authStatus').textContent=s; }
 function updateAuthUi(){
-  $('#authBtn').textContent = sbUser ? '✓' : '⇥';
+  $('#authBtn').textContent = sbUser ? 'Аккаунт' : 'Войти';
   $('#authBtn').title = sbUser ? 'Аккаунт: '+(sbUser.email||'выполнен вход') : 'Вход / регистрация';
-  $('#authSignOut').style.display = sbUser ? 'inline-block' : 'none';
-  $('#authSignIn').style.display = sbUser ? 'none' : 'inline-block';
-  $('#authSignUp').style.display = sbUser ? 'none' : 'inline-block';
+  $('#authSignOut').style.display = sbUser ? 'inline-flex' : 'none';
+  $('#authSignOut').disabled = false;
+  $('#authSignIn').style.display = sbUser ? 'none' : 'inline-flex';
+  $('#authSignUp').style.display = sbUser ? 'none' : 'inline-flex';
   $('#messageInput').disabled = !sbUser && active==='global';
-  if(sbUser) setAuthStatus('Вы вошли: '+sbUser.email);
-  else setAuthStatus('Войдите или создайте аккаунт, чтобы писать в общий чат.');
+  if(sbUser) setAuthStatus('Вы вошли: '+(sbUser.email||'аккаунт активен'));
+  else setAuthStatus('Вы вышли из аккаунта. Чтобы писать в общий чат, войдите снова.');
 }
-$('#authBtn').onclick=()=>$('#authModal').classList.add('show');
+$('#authBtn').onclick=()=>$('#authModal').classList.add('show');\ndocument.querySelectorAll('#fab,.fab').forEach(el=>el.remove());
 $('#authClose').onclick=()=>$('#authModal').classList.remove('show');
 $('#authModal').onclick=e=>{if(e.target.id==='authModal')$('#authModal').classList.remove('show')};
 $('#authSignUp').onclick=async()=>{
@@ -182,9 +183,20 @@ $('#authSignIn').onclick=async()=>{
   if(active==='global')loadGlobalMessages();
 };
 $('#authSignOut').onclick=async()=>{
-  const {error}=await sb.auth.signOut();
-  if(error){setAuthStatus('Ошибка выхода: '+error.message);return}
-  sbUser=null;updateAuthUi();if(active==='global')loadGlobalMessages();
+  const button=$('#authSignOut');
+  button.disabled=true;
+  setAuthStatus('Выполняется выход…');
+  try{
+    const {error}=await sb.auth.signOut({scope:'global'});
+    if(error) throw error;
+    sbUser=null;
+    updateAuthUi();
+    $('#authModal').classList.remove('show');
+    if(active==='global') await loadGlobalMessages();
+  }catch(error){
+    setAuthStatus('Не удалось выйти: '+(error?.message||String(error)));
+    button.disabled=false;
+  }
 };
 async function loadGlobalMessages(){
   const box=$('#messages');
