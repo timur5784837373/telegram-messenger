@@ -104,7 +104,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 </style>
 </head>
 <body><div class="app" id="app">
-<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
+<aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
 <div class="search"><input id="search" placeholder="Поиск чатов" autocomplete="off"></div>
 <div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button><button class="filter" data-filter="friends">Друзья</button></div>
 <div class="friends-tools" id="friendsTools"><div class="id-search"><input id="idSearch" placeholder="Введи ID друга (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Добавить</button></div><div id="idResult" class="id-result"></div></div>
@@ -984,7 +984,7 @@ if ('serviceWorker' in navigator) {
 .sg-settings-actions{display:flex;justify-content:flex-end;margin-top:16px}
 body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
 </style>
-<button id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки" style="position:fixed;right:14px;top:14px;z-index:90">⚙</button>
+
 <div id="sgSettings" role="dialog" aria-modal="true" aria-label="Настройки">
  <div class="sg-settings-card"><h2>Настройки</h2>
  <label class="sg-setting"><span>Тема<small>Светлая или тёмная</small></span><select id="sgTheme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
