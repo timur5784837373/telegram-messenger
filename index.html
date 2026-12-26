@@ -1084,7 +1084,7 @@ if ('serviceWorker' in navigator) {
  const $=s=>document.querySelector(s), byId=id=>document.getElementById(id);
  const modal=document.createElement('div');
  modal.id='sgGroupInfo';
- modal.innerHTML='<div class="sg-info-card"><div class="sg-info-cover" id="sgiCover">Г</div><div class="sg-group-title"><h2 id="sgiName">Группа</h2><button type="button" class="secondary" id="sgiSettingsToggle">⚙ Настройки</button></div><div id="sgiAbout" class="muted">Участники: загрузка…</div><div id="sgiSettings" class="sg-group-settings" style="display:none"><div class="sg-settings-heading">Фотография группы</div><label class="secondary sg-upload-label">📷 Загрузить фотографию<input id="sgiImageInput" type="file" accept="image/*" hidden></label><div class="sg-settings-heading">Добавить друзей</div><div id="sgiInviteList" class="sg-list"></div><button type="button" class="primary" id="sgiAddSelected">Добавить выбранных</button><div id="sgiInviteStatus" class="muted"></div></div><div style="font-weight:700;margin:16px 0 8px">Участники</div><div id="sgiMembers"></div><div class="sg-actions"><button class="secondary" id="sgiClose">Закрыть</button></div></div>';
+ modal.innerHTML='<div class="sg-info-card"><div class="sg-info-cover" id="sgiCover">Г</div><div class="sg-group-title"><h2 id="sgiName">Группа</h2><button type="button" class="secondary" id="sgiSettingsToggle">⚙ Настройки</button></div><div id="sgiAbout" class="muted">Участники: загрузка…</div><div id="sgiSettings" class="sg-group-settings" style="display:none"><div class="sg-settings-heading">Фотография группы</div><label class="secondary sg-upload-label">📷 Загрузить фотографию<input id="sgiImageInput" type="file" accept="image/*" hidden></label><button type="button" class="secondary" id="sgiShowInvite">＋ Добавить участника</button><div id="sgiInviteArea" style="display:none;margin-top:10px"><div class="sg-settings-heading">Выберите друзей</div><div id="sgiInviteList" class="sg-list"></div><button type="button" class="primary" id="sgiAddSelected">Добавить выбранных</button></div><div id="sgiInviteStatus" class="muted"></div></div><div style="font-weight:700;margin:16px 0 8px">Участники</div><div id="sgiMembers"></div><div class="sg-actions"><button class="secondary" id="sgiClose">Закрыть</button></div></div>';
  document.body.append(modal);
  const status=t=>{byId('sgiInviteStatus').textContent=t};
  let groupId=null, groupName='', creatorId=null, memberIds=[];
@@ -1121,29 +1121,23 @@ if ('serviceWorker' in navigator) {
    if(!people?.length)box.textContent='Список участников пуст.';
  }
  async function loadFriends(){
-   const box=byId('sgiInviteList');box.innerHTML='<div class="muted">Загружаем подтверждённых друзей…</div>';
+   const box=byId('sgiInviteList');box.innerHTML='<div class="muted">Загружаем друзей…</div>';
    if(!sbUser){box.textContent='Сначала войдите в аккаунт.';return}
-   const {data:rels,error}=await sb.from('friend_requests')
-     .select('id,requester_id,addressee_id,status,created_at')
-     .or('requester_id.eq.'+sbUser.id+',addressee_id.eq.'+sbUser.id)
-     .order('created_at',{ascending:false});
-   if(error)throw new Error('Не удалось получить список друзей: '+error.message);
-   const accepted=(rels||[]).filter(r=>r.status==='accepted');
-   const ids=[...new Set(accepted.map(r=>r.requester_id===sbUser.id?r.addressee_id:r.requester_id))]
-     .filter(id=>id&&!memberIds.map(String).includes(String(id)));
-   if(!ids.length){box.textContent='Нет друзей для добавления. Сначала добавьте человека в друзья и дождитесь принятия заявки.';return}
-   const {data:people,error:pe}=await sb.from('user_profiles')
-     .select('id,display_name,public_id,avatar_url').in('id',ids);
-   if(pe)throw new Error('Не удалось загрузить профили друзей: '+pe.message);
+   if(!Array.isArray(friendCache)||!friendCache.length)await loadFriendData();
+   const people=(friendCache||[])
+     .filter(item=>item.status==='accepted'&&item.person&&String(item.person.id)!==String(sbUser.id))
+     .map(item=>item.person)
+     .filter((p,index,all)=>all.findIndex(x=>String(x.id)===String(p.id))===index)
+     .filter(p=>!memberIds.map(String).includes(String(p.id)));
+   if(!people.length){box.textContent='У вас нет друзей в данный момент';return}
    box.innerHTML='';
-   (people||[]).forEach(p=>{
+   people.forEach(p=>{
      const label=document.createElement('label');label.className='sg-person';
      const cb=document.createElement('input');cb.type='checkbox';cb.value=p.id;
      const name=document.createElement('span');name.textContent=p.display_name||'Пользователь';
      const small=document.createElement('small');small.textContent=p.public_id||'';name.append(small);
      label.append(cb,name);box.append(label);
    });
-   if(!people?.length)box.textContent='Друзья найдены, но их профили недоступны.';
  }
  async function openGroupInfo(id,name,showInvites=false){
    if(!sbUser){alert('Сначала войдите в аккаунт.');return}
@@ -1172,10 +1166,14 @@ if ('serviceWorker' in navigator) {
      status('Проверьте SQL-обновление avatar_url в Supabase.');
    }
  }
- byId('sgiSettingsToggle').onclick=async()=>{
+ byId('sgiSettingsToggle').onclick=()=>{
    const box=byId('sgiSettings'),open=box.style.display!=='block';
    box.style.display=open?'block':'none';
-   if(open){try{await loadFriends();status('Выберите друзей и нажмите «Добавить выбранных».')}catch(e){status('Ошибка загрузки друзей: '+e.message)}}
+ };
+ byId('sgiShowInvite').onclick=async()=>{
+   const area=byId('sgiInviteArea'),open=area.style.display!=='block';
+   area.style.display=open?'block':'none';
+   if(open){try{await loadFriends();status('Отметьте друзей и нажмите «Добавить выбранных».')}catch(e){status('Ошибка загрузки друзей: '+e.message)}}
  };
  byId('sgiAddSelected').onclick=async()=>{
    const chosen=[...byId('sgiInviteList').querySelectorAll('input:checked')].map(x=>x.value);
