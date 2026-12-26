@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.snowglobal.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.snowglobal.app'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField "String", "SUPABASE_URL", "\"https://krzfgqonubawrjpfmfud.supabase.co\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtyemZncW9udWJhd3JqcGZtZnVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzgyMDQsImV4cCI6MjExMzc1NDIwNH0.kB3ecL8VMeC9v12q_Z-uMtiwIE5l961ZZ4ygTdWBymI\""
+    }
+
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
