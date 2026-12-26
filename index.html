@@ -435,6 +435,7 @@ sb.auth.getSession().then(({data,error})=>{
    if(pe){status('Ошибка профилей: '+pe.message);return}
    const byId=new Map((profiles||[]).map(x=>[x.id,x]));
    friendCache=(rows||[]).map(x=>({...x,person:byId.get(x.requester_id===sbUser.id?x.addressee_id:x.requester_id)})).filter(x=>x.person);
+   window.friendCache=friendCache;
    renderFriendTab();
  }
  function renderFriendTab(){
@@ -620,7 +621,7 @@ sb.auth.getSession().then(({data,error})=>{
 (()=>{
  const $=s=>document.querySelector(s);
  const style=document.createElement('style');
- style.textContent=".chatrow{position:relative;padding-right:42px}.chat-delete{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#ff9da4;background:#d94b5518;font-size:19px;z-index:2;cursor:pointer}.voice-record{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#243b55;color:#f6d88c;font-size:19px;border:1px solid #ffffff20}.voice-record.recording{background:#b93449;color:#fff;animation:voicePulse 1.2s infinite}.voice-record:disabled{opacity:.5}@keyframes voicePulse{50%{box-shadow:0 0 0 7px #df596333}}.voice-player{display:flex;align-items:center;gap:10px;min-width:190px;max-width:min(280px,70vw);padding:4px 2px}.voice-play{width:38px;height:38px;flex:none;border-radius:50%;background:#229ed9;color:#fff;display:grid;place-items:center}.voice-track{flex:1;min-width:0}.voice-track audio{display:block;width:100%;height:34px;max-width:220px}.voice-caption{font-size:11px;color:var(--muted);margin-top:2px}@media(max-width:700px){.chat-delete{right:5px}.voice-player{max-width:68vw}}";
+ style.textContent=".chatrow{position:relative;padding-right:42px}.chat-delete{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#ff9da4;background:#d94b5518;font-size:19px;z-index:2;cursor:pointer}.voice-record{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#243b55;color:#f6d88c;font-size:19px;border:1px solid #ffffff20}.voice-record.recording{background:#b93449;color:#fff;animation:voicePulse 1.2s infinite}.voice-record:disabled{opacity:.5}@keyframes voicePulse{50%{box-shadow:0 0 0 7px #df596333}}.voice-player{display:flex;align-items:center;gap:10px;min-width:190px;max-width:min(280px,70vw);padding:4px 2px}.voice-play{width:38px;height:38px;flex:none;border-radius:50%;background:#229ed9;color:#fff;display:grid;place-items:center}.voice-track{flex:1;min-width:0}.voice-track audio{display:none}.voice-caption{font-size:11px;color:var(--muted);margin-top:2px}@media(max-width:700px){.chat-delete{right:5px}.voice-player{max-width:68vw}}";
  document.head.append(style);
  const hiddenChatKey='sg_hidden_chats_v1';
  const getHidden=()=>{try{return new Set(JSON.parse(localStorage.getItem(hiddenChatKey)||'[]'))}catch(_){return new Set()}};
@@ -741,7 +742,7 @@ document.addEventListener('click',async e=>{
      const player=document.createElement('div');player.className='voice-player';
      const button=document.createElement('button');button.type='button';button.className='voice-play';button.textContent='▶';button.title='Воспроизвести';
      const track=document.createElement('div');track.className='voice-track';
-     const audio=document.createElement('audio');audio.controls=true;audio.preload='none';
+     const audio=document.createElement('audio');audio.controls=false;audio.preload='none';
      const caption=document.createElement('div');caption.className='voice-caption';caption.textContent='Голосовое сообщение · '+Math.floor(voice.duration/60)+':'+String(voice.duration%60).padStart(2,'0');
      track.append(audio,caption);player.append(button,track);textNode.replaceWith(player);
      const result=await sb.storage.from('voice-messages').createSignedUrl(voice.path,3600);
@@ -1082,6 +1083,8 @@ if ('serviceWorker' in navigator) {
 /* Snow Global: reliable group info, invitations and group avatar */
 (()=>{
  const $=s=>document.querySelector(s), byId=id=>document.getElementById(id);
+ // Compatibility for any older cached group-invite handler.
+ window.friendCache=window.friendCache||[];
  const modal=document.createElement('div');
  modal.id='sgGroupInfo';
  modal.innerHTML='<div class="sg-info-card"><div class="sg-info-cover" id="sgiCover">Г</div><div class="sg-group-title"><h2 id="sgiName">Группа</h2><button type="button" class="secondary" id="sgiSettingsToggle">⚙ Настройки</button></div><div id="sgiAbout" class="muted">Участники: загрузка…</div><div id="sgiSettings" class="sg-group-settings" style="display:none"><div class="sg-settings-heading">Фотография группы</div><label class="secondary sg-upload-label">📷 Загрузить фотографию<input id="sgiImageInput" type="file" accept="image/*" hidden></label><button type="button" class="secondary" id="sgiShowInvite">＋ Добавить участника</button><div id="sgiInviteArea" style="display:none;margin-top:10px"><div class="sg-settings-heading">Выберите друзей</div><div id="sgiInviteList" class="sg-list"></div><button type="button" class="primary" id="sgiAddSelected">Добавить выбранных</button></div><div id="sgiInviteStatus" class="muted"></div></div><div style="font-weight:700;margin:16px 0 8px">Участники</div><div id="sgiMembers"></div><div class="sg-actions"><button class="secondary" id="sgiClose">Закрыть</button></div></div>';
