@@ -792,9 +792,11 @@ document.addEventListener('click',async e=>{
    if(String(id).startsWith('grp-')){
      if(!sbUser)throw new Error('Войди в аккаунт, чтобы покинуть группу.');
      const groupId=String(id).slice(4);
-     const {data,error}=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id).select('group_id');
-     if(error)throw new Error('База не разрешила выйти из группы: '+error.message);
-     if(!data?.length)throw new Error('Не удалось удалить участника из группы. Проверь права доступа group_members в Supabase.');
+     const check=await sb.from('group_members').select('group_id').eq('group_id',groupId).eq('user_id',sbUser.id).maybeSingle();
+     if(check.error)throw new Error('Не удалось проверить участие в группе: '+check.error.message);
+     if(!check.data)throw new Error('Ты уже не состоишь в этой группе.');
+     const result=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id);
+     if(result.error)throw new Error('База не разрешила выйти из группы: '+result.error.message);
    }
    const hidden=getHidden();hidden.add(String(id));
    localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
