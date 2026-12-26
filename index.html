@@ -160,6 +160,10 @@ html,body{height:100%;min-height:100%;overflow:hidden}
  .composer textarea{min-height:46px;font-size:16px}
  .msg{max-width:90%}
 }
+
+/* Brand logo + desktop header spacing */
+.brand::before{content:"";display:inline-block;width:22px;height:22px;margin-right:7px;vertical-align:-5px;border-radius:6px;background-image:url("https://drive.google.com/thumbnail?id=15T1QMWeGy5nPHh6MmTX93QSfsxH-JnVj&sz=w256");background-position:center;background-size:cover;background-repeat:no-repeat}
+@media(min-width:701px){.top{gap:6px;padding:0 10px}.top .brand{min-width:105px;flex:1;margin:0 4px;font-size:15px}.top #authBtn{margin-left:7px;padding-left:10px;padding-right:10px}.top #sidebarProfileBtn{margin-left:2px}}
 </style>
 </head>
 <body><div class="app" id="app">
