@@ -785,11 +785,38 @@ sb.auth.getSession().then(({data,error})=>{
    if(String(id).startsWith('grp-')){
      if(!sbUser)throw new Error('Войди в аккаунт, чтобы покинуть группу.');
      const groupId=String(id).slice(4);
-     const check=await sb.from('group_members').select('group_id').eq('group_id',groupId).eq('user_id',sbUser.id).maybeSingle();
-     if(check.error)throw new Error('Не удалось проверить участие в группе: '+check.error.message);
+     let check;
+     try{
+       check=await sb.from('group_members').select('group_id').eq('group_id',groupId).eq('user_id',sbUser.id).maybeSingle();
+     }catch(error){
+       throw new Error('Не удалось связаться с базой Supabase. Проверь интернет и повтори попытку.');
+     }
+     if(check.error){
+       const msg=check.error.message||String(check.error);
+       if(/fetch|network|failed to fetch/i.test(msg))throw new Error('Нет соединения с Supabase. Проверь интернет и нажми «Удалить» ещё раз.');
+       throw new Error('Не удалось проверить участие в группе: '+msg);
+     }
      if(!check.data)throw new Error('Ты уже не состоишь в этой группе.');
-     const result=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id);
-     if(result.error)throw new Error('База не разрешила выйти из группы: '+result.error.message);
+     let result=null,lastError=null;
+     // Повторяем один раз при кратковременном сетевом сбое.
+     for(let attempt=0;attempt<2;attempt++){
+       try{
+         result=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id);
+         lastError=result.error||null;
+       }catch(error){lastError=error}
+       if(!lastError)break;
+       const message=lastError.message||String(lastError);
+       if(attempt===0&&/fetch|network|failed to fetch|timeout/i.test(message)){
+         await new Promise(resolve=>setTimeout(resolve,900));
+         continue;
+       }
+       break;
+     }
+     if(lastError){
+       const msg=lastError.message||String(lastError);
+       if(/fetch|network|failed to fetch|timeout/i.test(msg))throw new Error('Supabase не ответил на запрос выхода из группы. Проверь подключение к интернету и попробуй ещё раз.');
+       throw new Error('База не разрешила выйти из группы: '+msg);
+     }
    }
    const hidden=getHidden();hidden.add(String(id));
    localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
