@@ -127,7 +127,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 .composer{width:100%;min-height:60px;padding:9px 12px;gap:10px;border-radius:18px}
 .composer textarea{min-height:46px;max-height:140px;padding:12px 6px;font-size:16px;line-height:1.4}
 @media(max-width:700px){.composerwrap{padding:8px 8px max(14px,env(safe-area-inset-bottom))}.composer{min-height:62px;padding:9px 10px}.composer textarea{min-height:48px}}
-.sg-member{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.sg-admin-row{display:block}.sg-admin-perms{display:grid;gap:8px;margin-top:10px}.sg-admin-perms label{display:flex;align-items:center;gap:7px;font-size:13px}.sg-admin-perms input{width:17px;height:17px}.sg-member{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
 .sg-member small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .sg-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #sgiMembers{max-height:30dvh;overflow:auto}
@@ -182,7 +182,7 @@ html,body{height:100%;min-height:100%;overflow:hidden}
 <div class="filters"><button class="filter active" data-filter="all">Все чаты</button><button class="filter" data-filter="personal">Личные</button><button class="filter" data-filter="groups">Группы</button><button class="filter" data-filter="friends">Друзья</button></div>
 <div class="friends-tools" id="friendsTools"><div class="id-search"><input id="idSearch" placeholder="Введи ID друга (SG-XXXXXX)" autocomplete="off"><button id="findById" class="id-find">Добавить</button></div><div id="idResult" class="id-result"></div></div>
 <div class="chatlist" id="chatlist"></div></aside>
-<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Профиль собеседника">ⓘ</button></header>
+<main class="main"><header class="chathead" id="chathead"><button class="iconbtn mobileback" id="backBtn">‹</button><div class="avatar" id="headAvatar">S</div><div class="headinfo"><div class="headname" id="headName">Избранное</div><div class="status" id="headStatus">личное пространство</div></div><button class="iconbtn" id="profileBtn" title="Настройки группы">⚙</button></header>
 <section class="messages" id="messages"><div class="empty">Выберите чат, чтобы начать общение</div></section>
 <div class="composerwrap"><form class="composer" id="composer"><button class="iconbtn" type="button" id="attachBtn" title="Прикрепить файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение..." disabled></textarea><button class="send" type="submit" title="Отправить">➤</button></form></div>
 </main></div>
@@ -544,7 +544,7 @@ sb.auth.getSession().then(({data,error})=>{
    if(error){console.warn('Group members:',error.message);return}
    const ids=[...new Set((members||[]).map(x=>x.group_id))];
    if(!ids.length)return;
-   const {data:groups,error:ge}=await sb.from('chat_groups').select('id,name,created_by,created_at,avatar_url').in('id',ids);
+   const {data:groups,error:ge}=await sb.from('chat_groups').select('id,name,created_by,created_at,avatar_url,description').in('id',ids);
    if(ge){console.warn('Groups:',ge.message);return}
    (groups||[]).forEach(g=>{
      const id='grp-'+g.id;let c=chats.find(x=>x.id===id);
@@ -1111,7 +1111,7 @@ if ('serviceWorker' in navigator) {
 .sg-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px}.sg-group-title h2{min-width:0;overflow-wrap:anywhere}
 .sg-group-settings{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--hover)}
 .sg-settings-heading{font-weight:700;margin:8px 0}.sg-upload-label{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border:1px solid var(--line);border-radius:9px;cursor:pointer;margin:4px 0 8px}
-#sgiAddSelected{margin-top:10px;width:100%}#sgiInviteList{max-height:190px;overflow:auto}
+#sgiAddSelected{margin-top:10px;width:100%}#sgiInviteList{max-height:190px;overflow:auto}#sgiDescription{width:100%;min-height:76px;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;margin:5px 0 9px}
 </style>
 <script>
 /* Snow Global: reliable group info, invitations and group avatar */
@@ -1121,10 +1121,10 @@ if ('serviceWorker' in navigator) {
  window.friendCache=window.friendCache||[];
  const modal=document.createElement('div');
  modal.id='sgGroupInfo';
- modal.innerHTML='<div class="sg-info-card"><div class="sg-info-cover" id="sgiCover">Г</div><div class="sg-group-title"><h2 id="sgiName">Группа</h2><button type="button" class="secondary" id="sgiSettingsToggle">⚙ Настройки</button></div><div id="sgiAbout" class="muted">Участники: загрузка…</div><div id="sgiSettings" class="sg-group-settings" style="display:none"><div class="sg-settings-heading">Фотография группы</div><label class="secondary sg-upload-label">📷 Загрузить фотографию<input id="sgiImageInput" type="file" accept="image/*" hidden></label><button type="button" class="secondary" id="sgiShowInvite">＋ Добавить участника</button><div id="sgiInviteArea" style="display:none;margin-top:10px"><div class="sg-settings-heading">Выберите друзей</div><div id="sgiInviteList" class="sg-list"></div><button type="button" class="primary" id="sgiAddSelected">Добавить выбранных</button></div><div id="sgiInviteStatus" class="muted"></div></div><div style="font-weight:700;margin:16px 0 8px">Участники</div><div id="sgiMembers"></div><div class="sg-actions"><button class="secondary" id="sgiClose">Закрыть</button></div></div>';
+ modal.innerHTML='<div class="sg-info-card"><div class="sg-info-cover" id="sgiCover">Г</div><div class="sg-group-title"><h2 id="sgiName">Группа</h2><button type="button" class="secondary" id="sgiSettingsToggle">⚙ Настройки</button></div><div id="sgiAbout" class="muted">Участники: загрузка…</div><div id="sgiSettings" class="sg-group-settings" style="display:none"><div id="sgiInfoControls"><div class="sg-settings-heading">Фотография группы</div><label class="secondary sg-upload-label" id="sgiImageLabel">📷 Загрузить фотографию<input id="sgiImageInput" type="file" accept="image/*" hidden></label><div class="sg-settings-heading">Описание группы</div><textarea id="sgiDescription" maxlength="500" placeholder="Описание группы"></textarea><button type="button" class="secondary" id="sgiSaveDescription">Сохранить описание</button></div><div id="sgiInviteControls"><button type="button" class="secondary" id="sgiShowInvite">＋ Добавить участника</button><div id="sgiInviteArea" style="display:none;margin-top:10px"><div class="sg-settings-heading">Выберите друзей</div><div id="sgiInviteList" class="sg-list"></div><button type="button" class="primary" id="sgiAddSelected">Добавить выбранных</button></div></div><div id="sgiAdminControls" style="display:none"><div class="sg-settings-heading">Администраторы и разрешения</div><div id="sgiAdminList"></div></div><div id="sgiInviteStatus" class="muted"></div></div><div style="font-weight:700;margin:16px 0 8px">Участники</div><div id="sgiMembers"></div><div class="sg-actions"><button class="secondary" id="sgiClose">Закрыть</button></div></div>';
  document.body.append(modal);
  const status=t=>{byId('sgiInviteStatus').textContent=t};
- let groupId=null, groupName='', creatorId=null, memberIds=[];
+ let groupId=null, groupName='', creatorId=null, memberIds=[], adminPerms=[], currentGroup=null, canEditInfo=false, canAddMembers=false;
  const initial=n=>(String(n||'Группа').trim().charAt(0)||'Г').toLocaleUpperCase('ru-RU');
  const setAvatar=(node,url,name)=>{
    if(!node)return;
@@ -1174,6 +1174,29 @@ if ('serviceWorker' in navigator) {
      row.append(avatar,name);box.append(row);
    });
    if(!ordered.length)box.textContent='Участников пока нет.';
+   renderAdminControls(people, nameFor);
+ }
+ function renderAdminControls(people,nameFor){
+   const box=byId('sgiAdminList');if(!box)return;box.innerHTML='';
+   if(String(sbUser?.id)!==String(creatorId)){byId('sgiAdminControls').style.display='none';return}
+   byId('sgiAdminControls').style.display='block';
+   memberIds.filter(uid=>String(uid)!==String(creatorId)).forEach(uid=>{
+     const p=adminPerms.find(x=>String(x.user_id)===String(uid))||{};
+     const row=document.createElement('div');row.className='sg-member sg-admin-row';
+     const name=document.createElement('strong');name.textContent=nameFor(uid);
+     const role=document.createElement('label');const admin=document.createElement('input');admin.type='checkbox';admin.checked=!!p.is_admin;role.append(admin,document.createTextNode(' Администратор'));row.append(name,role);
+     const edit=document.createElement('label');const editCb=document.createElement('input');editCb.type='checkbox';editCb.checked=!!p.can_edit_info;edit.append(editCb,document.createTextNode(' Может менять аватар и описание'));
+     const add=document.createElement('label');const addCb=document.createElement('input');addCb.type='checkbox';addCb.checked=!!p.can_add_members;add.append(addCb,document.createTextNode(' Может добавлять участников'));
+     const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.className='secondary';saveBtn.textContent='Сохранить права';
+     const sync=()=>{editCb.disabled=!admin.checked;addCb.disabled=!admin.checked};
+     admin.onchange=sync;sync();
+     saveBtn.onclick=async()=>{saveBtn.disabled=true;try{const {error}=await sb.rpc('sg_set_group_admin_permissions',{p_group_id:groupId,p_user_id:uid,p_is_admin:admin.checked,p_can_edit_info:admin.checked&&editCb.checked,p_can_add_members:admin.checked&&addCb.checked});if(error)throw error;await loadAdminPermissions();status('Права администратора сохранены.');}catch(e){status('Не удалось сохранить права: '+e.message)}finally{saveBtn.disabled=false}};
+     const controls=document.createElement('div');controls.className='sg-admin-perms';controls.append(edit,add,saveBtn);row.append(controls);box.append(row);
+   });
+ }
+ async function loadAdminPermissions(){
+   const {data,error}=await sb.rpc('sg_get_group_admin_permissions',{p_group_id:groupId});
+   if(error)throw error;adminPerms=data||[];
  }
  async function loadFriends(){
    const box=byId('sgiInviteList');box.innerHTML='<div class="muted">Загружаем друзей…</div>';
@@ -1208,19 +1231,26 @@ if ('serviceWorker' in navigator) {
    byId('sgiSettingsToggle').textContent='⚙ Настройки';
    modal.classList.add('show');
    try{
-     const {data:g,error}=await sb.from('chat_groups').select('id,name,created_by,avatar_url').eq('id',groupId).maybeSingle();
+     const {data:g,error}=await sb.from('chat_groups').select('id,name,created_by,avatar_url,description').eq('id',groupId).maybeSingle();
      if(error)throw error;
      if(!g)throw new Error('Группа не найдена или нет доступа.');
-     groupName=g.name||groupName;creatorId=g.created_by;
-     byId('sgiName').textContent=groupName;byId('sgiAbout').textContent='Участники: '+memberIds.length;
+     groupName=g.name||groupName;creatorId=g.created_by;currentGroup=g;
+     byId('sgiName').textContent=groupName;byId('sgiDescription').value=g.description||'';
+     byId('sgiAbout').textContent='Участники: '+memberIds.length;
      setAvatar(byId('sgiCover'),g.avatar_url,groupName);
      await getMembers(groupId);
-     const isCreator=creatorId===sbUser.id;
-     byId('sgiSettingsToggle').style.display=isCreator?'inline-flex':'none';
-     byId('sgiSettings').style.display='none';
-     byId('sgiImageInput').disabled=!isCreator;
-     byId('sgiAddSelected').style.display=isCreator?'block':'none';
-     if(!isCreator){byId('sgiSettingsToggle').textContent='Участники и информация';}
+     const isCreator=String(creatorId)===String(sbUser.id);
+     await loadAdminPermissions();
+     const myPerm=adminPerms.find(x=>String(x.user_id)===String(sbUser.id))||{};
+     canEditInfo=isCreator||!!myPerm.can_edit_info;canAddMembers=isCreator||!!myPerm.can_add_members;
+     byId('sgiSettingsToggle').style.display=(canEditInfo||canAddMembers||isCreator)?'inline-flex':'none';
+     byId('sgiSettingsToggle').textContent='⚙ Настройки';
+     byId('sgiInfoControls').style.display=canEditInfo?'block':'none';
+     byId('sgiInviteControls').style.display=canAddMembers?'block':'none';
+     byId('sgiAdminControls').style.display=isCreator?'block':'none';
+     byId('sgiImageInput').disabled=!canEditInfo;
+     byId('sgiSaveDescription').disabled=!canEditInfo;
+     byId('sgiAddSelected').style.display=canAddMembers?'block':'none';
    }catch(err){
      byId('sgiAbout').textContent='Не удалось загрузить информацию: '+err.message;
      status('Проверьте SQL-обновление avatar_url в Supabase.');
@@ -1229,6 +1259,11 @@ if ('serviceWorker' in navigator) {
  byId('sgiSettingsToggle').onclick=()=>{
    const box=byId('sgiSettings'),open=box.style.display!=='block';
    box.style.display=open?'block':'none';
+ };
+ byId('sgiSaveDescription').onclick=async()=>{
+   const value=byId('sgiDescription').value.trim();const btn=byId('sgiSaveDescription');btn.disabled=true;status('Сохраняем описание…');
+   try{const {error}=await sb.rpc('sg_update_group_description',{p_group_id:groupId,p_description:value});if(error)throw error;currentGroup.description=value;status('Описание группы сохранено.');}
+   catch(e){status('Не удалось сохранить описание: '+e.message)}finally{btn.disabled=false}
  };
  byId('sgiShowInvite').onclick=async()=>{
    const area=byId('sgiInviteArea'),open=area.style.display!=='block';
@@ -1243,7 +1278,7 @@ if ('serviceWorker' in navigator) {
      const {data:sessionData}=await sb.auth.getSession();
      if(!sessionData?.session?.user)throw new Error('Сессия истекла. Войди в аккаунт заново.');
      for(const uid of chosen){
-       const {error}=await sb.rpc('add_group_member',{p_group_id:groupId,p_user_id:uid});
+       const {error}=await sb.rpc('sg_add_group_member',{p_group_id:groupId,p_user_id:uid});
        if(error)throw new Error('Не удалось добавить выбранного друга: '+error.message);
      }
      await getMembers(groupId);
@@ -1276,7 +1311,7 @@ if ('serviceWorker' in navigator) {
          };img.src=reader.result;
        };reader.readAsDataURL(file);
      });
-     const {error}=await sb.rpc('set_group_avatar_url',{p_group_id:groupId,p_avatar_url:url});
+     const {error}=await sb.rpc('sg_set_group_avatar_url',{p_group_id:groupId,p_avatar_url:url});
      if(error)throw error;
      setAvatar(byId('sgiCover'),url,groupName);
      const chat=chats.find(x=>String(x.id)==='grp-'+groupId);
