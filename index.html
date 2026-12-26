@@ -728,61 +728,112 @@ document.addEventListener('click',async e=>{
 
 
 <script>
-/* Long-press a chat to open its actions menu. */
+/* Stable long-press menu and chat removal */
 (()=>{
  const style=document.createElement('style');
- style.textContent='.chat-delete{display:none!important}#chatLongMenu{position:fixed;z-index:30;display:none;min-width:170px;padding:6px;background:#1b2d45;border:1px solid #40556d;border-radius:12px;box-shadow:0 10px 30px #0008}#chatLongMenu.show{display:block}#chatLongMenu button{display:block;width:100%;padding:11px 13px;text-align:left;border-radius:8px;color:#fff;font-size:14px}#chatLongMenu button:hover{background:#ffffff16}#chatLongMenu .danger{color:#ff9da4}';
+ style.textContent=`
+ #chatLongMenu{position:fixed;z-index:10050;display:none;min-width:190px;padding:7px;background:#1b2d45;border:1px solid #526b85;border-radius:13px;box-shadow:0 12px 35px #0009}
+ #chatLongMenu.show{display:block}
+ #chatLongMenu button{display:block;width:100%;padding:13px;text-align:left;border-radius:9px;color:#fff;font-size:15px}
+ #chatLongMenu button:hover{background:#ffffff18}
+ #chatLongMenu .danger{color:#ff9da4}
+ #chatDeleteDialog{position:fixed;inset:0;z-index:10060;display:none;align-items:center;justify-content:center;padding:18px;background:#000a}
+ #chatDeleteDialog.show{display:flex}
+ #chatDeleteDialog .inner{width:min(360px,100%);padding:20px;border-radius:18px;background:#1b2b3d;color:#f5f8fc;border:1px solid #ffffff24;box-shadow:0 16px 50px #0009}
+ #chatDeleteDialog p{color:#c3d0dc;line-height:1.45}
+ #chatDeleteDialog .actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+ #chatDeleteDialog button{padding:10px 14px;border-radius:10px;background:#31465d;color:#fff}
+ #chatDeleteDialog .confirm{background:#b83f4a}
+ #chatDeleteDialog button:disabled{opacity:.5}
+ .chat-delete{display:none!important}
+ `;
  document.head.append(style);
  const menu=document.createElement('div');menu.id='chatLongMenu';
  menu.innerHTML='<button type="button" class="danger" id="chatMenuDelete">Удалить чат</button><button type="button" id="chatMenuMute">Заглушить общий чат</button>';
  document.body.append(menu);
- let timer=null,target=null,suppressClick=false;
- const close=()=>{menu.classList.remove('show');target=null};
- const open=(row,x,y)=>{
-   target=row;const id=row.dataset.chatId||row.querySelector('.chat-delete')?.dataset.chatId||'';menu.dataset.chatId=String(id);const isGlobal=id==='global'||row.querySelector('.chatname')?.textContent==='Общий чат';menu.querySelector('#chatMenuDelete').style.display=isGlobal?'none':'block';menu.querySelector('#chatMenuMute').style.display=isGlobal?'block':'none';menu.querySelector('#chatMenuMute').textContent=localStorage.getItem('sg_global_muted')==='1'?'Включить звук общего чата':'Заглушить общий чат';menu.style.left=Math.max(8,Math.min(x,innerWidth-185))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-95))+'px';menu.classList.add('show');suppressClick=true;
+ const dialog=document.createElement('div');dialog.id='chatDeleteDialog';
+ dialog.innerHTML='<div class="inner"><strong id="chatDeleteTitle">Удалить чат?</strong><p id="chatDeleteText">Чат исчезнет из твоего списка.</p><div class="actions"><button type="button" id="chatDeleteCancel">Отмена</button><button type="button" class="confirm" id="chatDeleteConfirm">Удалить</button></div></div>';
+ document.body.append(dialog);
+ let timer=null,selectedId=null,selectedName='';
+ const closeMenu=()=>{menu.classList.remove('show');selectedId=null};
+ const showMenu=(row,x,y)=>{
+   const id=String(row.dataset.chatId||'');
+   if(!id)return;
+   selectedId=id;selectedName=row.querySelector('.chatname')?.textContent||'чат';
+   menu.dataset.chatId=id;
+   const global=id==='global'||selectedName==='Общий чат';
+   menu.querySelector('#chatMenuDelete').style.display=global||id==='saved'?'none':'block';
+   menu.querySelector('#chatMenuMute').style.display=global?'block':'none';
+   menu.querySelector('#chatMenuMute').textContent=localStorage.getItem('sg_global_muted')==='1'?'Включить звук общего чата':'Заглушить общий чат';
+   menu.style.left=Math.max(8,Math.min(x,innerWidth-205))+'px';
+   menu.style.top=Math.max(8,Math.min(y,innerHeight-100))+'px';
+   menu.classList.add('show');
  };
  document.addEventListener('pointerdown',e=>{
    const row=e.target.closest('#chatlist .chatrow');
    if(!row||e.target.closest('#chatLongMenu'))return;
    clearTimeout(timer);
    const x=e.clientX,y=e.clientY;
-   timer=setTimeout(()=>open(row,x,y),550);
+   timer=setTimeout(()=>showMenu(row,x,y),520);
  },{passive:true});
  ['pointerup','pointercancel','pointermove'].forEach(type=>document.addEventListener(type,()=>clearTimeout(timer),{passive:true}));
  document.addEventListener('contextmenu',e=>{
    const row=e.target.closest('#chatlist .chatrow');if(!row)return;
-   e.preventDefault();clearTimeout(timer);open(row,e.clientX,e.clientY);
+   e.preventDefault();clearTimeout(timer);showMenu(row,e.clientX,e.clientY);
  });
  document.addEventListener('click',e=>{
-   if(e.target.closest('#chatLongMenu'))return;
-   if(menu.classList.contains('show'))close();
-   if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}
+   if(e.target.closest('#chatLongMenu')||e.target.closest('#chatDeleteDialog'))return;
+   if(menu.classList.contains('show'))closeMenu();
  },true);
- menu.querySelector('#chatMenuDelete').addEventListener('click',async e=>{
-   e.preventDefault();e.stopPropagation();
-   if(!target)return;
-   const id=menu.dataset.chatId||target?.dataset.chatId||target?.querySelector('.chat-delete')?.dataset.chatId;
+ const hideChat=async id=>{
    const item=chats.find(c=>String(c.id)===String(id));
-   if(!id||!item||id==='global'||id==='saved'){close();return}
-   if(!confirm('Удалить чат «'+item.name+'»?')){close();return}
-   if(String(id).startsWith('grp-')&&sbUser){
-     const {error}=await sb.from('group_members').delete().eq('group_id',String(id).slice(4)).eq('user_id',sbUser.id);
-     if(error){alert('Не удалось покинуть группу: '+error.message);return}
+   if(!item)throw new Error('Чат уже отсутствует в списке. Обнови страницу.');
+   if(id==='global'||id==='saved')throw new Error('Этот чат нельзя удалить.');
+   if(String(id).startsWith('grp-')){
+     if(!sbUser)throw new Error('Войди в аккаунт, чтобы покинуть группу.');
+     const groupId=String(id).slice(4);
+     const {data,error}=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id).select('group_id');
+     if(error)throw new Error('База не разрешила выйти из группы: '+error.message);
+     if(!data?.length)throw new Error('Не удалось удалить участника из группы. Проверь права доступа group_members в Supabase.');
    }
-   const hidden=getHidden();hidden.add(String(id));localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
-   const idx=chats.findIndex(c=>String(c.id)===String(id));if(idx>=0)chats.splice(idx,1);
-   save();
-   if(String(active)===String(id)){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
-   close();renderList();
- });
- menu.querySelector('#chatMenuMute').addEventListener('click',e=>{
-   e.preventDefault();e.stopPropagation();
+   const hidden=getHidden();hidden.add(String(id));
+   localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
+   const index=chats.findIndex(c=>String(c.id)===String(id));if(index>=0)chats.splice(index,1);
+   if(String(active)===String(id)){
+     active='';app.classList.remove('openchat');
+     $('#messageInput').disabled=true;$('#headName').textContent='Snow Global';
+     $('#headStatus').textContent='Выберите чат слева';
+     $('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>';
+   }
+   save();renderList();
+ };
+ menu.querySelector('#chatMenuDelete').onclick=()=>{
+   const id=String(menu.dataset.chatId||selectedId||'');
+   if(!id)return;
+   const item=chats.find(c=>String(c.id)===id);
+   if(!item)return;
+   selectedId=id;selectedName=item.name||'чат';
+   closeMenu();
+   dialog.querySelector('#chatDeleteTitle').textContent='Удалить чат «'+selectedName+'»?';
+   dialog.querySelector('#chatDeleteText').textContent=id.startsWith('grp-')?'Ты выйдешь из этой группы, и она исчезнет из списка чатов.':'Чат исчезнет из твоего списка.';
+   dialog.classList.add('show');
+ };
+ dialog.querySelector('#chatDeleteCancel').onclick=()=>dialog.classList.remove('show');
+ dialog.querySelector('#chatDeleteConfirm').onclick=async()=>{
+   const btn=dialog.querySelector('#chatDeleteConfirm');btn.disabled=true;btn.textContent='Удаляем…';
+   try{
+     await hideChat(selectedId);
+     dialog.classList.remove('show');
+   }catch(err){
+     dialog.querySelector('#chatDeleteText').textContent=err.message||'Не удалось удалить чат.';
+   }finally{btn.disabled=false;btn.textContent='Удалить'}
+ };
+ menu.querySelector('#chatMenuMute').onclick=()=>{
    const muted=localStorage.getItem('sg_global_muted')==='1';
    localStorage.setItem('sg_global_muted',muted?'0':'1');
    if(active==='global')$('#headStatus').textContent=muted?'Общий чат':'Общий чат · без уведомлений';
-   close();if(target)open(target,8,8);
-   setTimeout(close,1300);
- });
+   menu.querySelector('#chatMenuMute').textContent=muted?'Заглушить общий чат':'Включить звук общего чата';
+ };
 })();
 </script>
 
