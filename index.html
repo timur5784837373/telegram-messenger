@@ -346,14 +346,38 @@ $('#authSignOut').onclick=async()=>{
     button.disabled=false;
   }
 };
+let globalLoadSequence=0;
+let globalLoadTimer=null;
 async function loadGlobalMessages(){
   const box=$('#messages');
-  if(!sbUser){box.innerHTML='<div class="empty">Чтобы читать и отправлять сообщения общего чата, войдите или зарегистрируйтесь через кнопку ⇥ сверху.</div>';$('#messageInput').disabled=true;return}
+  if(active!=='global')return;
+  const requestId=++globalLoadSequence;
+  if(!sbUser){
+    box.innerHTML='<div class="empty">Чтобы читать и отправлять сообщения общего чата, войдите или зарегистрируйтесь через кнопку ⇥ сверху.</div>';
+    $('#messageInput').disabled=true;
+    return;
+  }
   $('#messageInput').disabled=false;
   box.innerHTML='<div class="empty">Загрузка общего чата…</div>';
-  const {data,error}=await sb.from('global_messages').select('id,user_id,display_name,body,created_at').order('created_at',{ascending:true}).limit(100);
-  if(error){box.innerHTML='<div class="empty">Не удалось загрузить чат: '+escapeHtml(error.message)+'</div>';return}
-  renderGlobalMessages(data||[]);
+  let timer;
+  try{
+    const result=await Promise.race([
+      sb.from('global_messages').select('id,user_id,display_name,body,created_at').order('created_at',{ascending:true}).limit(100),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Сервер не ответил за 10 секунд. Проверьте соединение и попробуйте ещё раз.')),10000)})
+    ]);
+    clearTimeout(timer);
+    if(requestId!==globalLoadSequence||active!=='global')return;
+    if(result.error){
+      box.innerHTML='<div class="empty">Не удалось загрузить чат: '+escapeHtml(result.error.message)+'</div>';
+      return;
+    }
+    renderGlobalMessages(result.data||[]);
+  }catch(error){
+    clearTimeout(timer);
+    if(requestId!==globalLoadSequence||active!=='global')return;
+    box.innerHTML='<div class="empty">Не удалось загрузить общий чат: '+escapeHtml(error?.message||String(error))+'<br><button class="secondary" type="button" id="retryGlobalMessages" style="margin-top:12px">Повторить загрузку</button></div>';
+    $('#retryGlobalMessages')?.addEventListener('click',loadGlobalMessages,{once:true});
+  }
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function renderGlobalMessages(rows){
@@ -387,7 +411,7 @@ sb.auth.getSession().then(({data,error})=>{
   sbUser=data.session?.user||null;updateAuthUi();
   if(active==='global')loadGlobalMessages();
   if(globalChannel)sb.removeChannel(globalChannel);
-  globalChannel=sb.channel('global-messages-live').on('postgres_changes',{event:'*',schema:'public',table:'global_messages'},()=>{if(active==='global'&&sbUser)loadGlobalMessages()}).subscribe();
+  globalChannel=sb.channel('global-messages-live').on('postgres_changes',{event:'*',schema:'public',table:'global_messages'},()=>{if(active==='global'&&sbUser){clearTimeout(globalLoadTimer);globalLoadTimer=setTimeout(()=>loadGlobalMessages(),350)}}).subscribe();
 });
 
 
