@@ -633,50 +633,12 @@ sb.auth.getSession().then(({data,error})=>{
    originalRenderList();
    chats=oldChats;
    const q=$('#search').value.toLowerCase();
-   const hiddenSet=getHidden();const visible=chats.filter(c=>!hiddenSet.has(String(c.id))&&(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
+   const visible=chats.filter(c=>!hidden.has(String(c.id))&&(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q));
    document.querySelectorAll('#chatlist .chatrow').forEach((row,index)=>{
-     if(row.querySelector('.chat-delete'))return;
-     const item=visible[index];if(!item)return;row.dataset.chatId=String(item.id);if(item.id==='global'||item.id==='saved')return;
-     const del=document.createElement('span');
-     del.className='chat-delete';del.dataset.chatId=String(item.id);del.textContent='×';del.title='Удалить чат';del.setAttribute('role','button');del.setAttribute('aria-label','Удалить чат');del.tabIndex=0;
-     const remove=async e=>{
-       e.preventDefault();e.stopPropagation();
-       const rowItem=chats.find(c=>c.id===item.id);
-       if(!rowItem)return;
-       if(!confirm('Удалить чат «'+rowItem.name+'»?'))return;
-       if(String(rowItem.id).startsWith('grp-')&&sbUser){
-         const groupId=String(rowItem.id).slice(4);
-         const result=await sb.from('group_members').delete().eq('group_id',groupId).eq('user_id',sbUser.id);
-         if(result.error){alert('Не удалось покинуть группу: '+result.error.message);return}
-       }
-       const hidden=getHidden();hidden.add(String(rowItem.id));localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
-       const idx=chats.findIndex(c=>c.id===rowItem.id);if(idx>=0)chats.splice(idx,1);
-       
-       save();
-       if(active===rowItem.id){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
-       renderList();
-     };
-     del.addEventListener('click',remove);del.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){remove(e)}});
-     row.append(del);
+     const item=visible[index];
+     if(item)row.dataset.chatId=String(item.id);
    });
  };
-/* Reliable chat deletion by stable chat ID */
-document.addEventListener('click',async e=>{
- const del=e.target.closest('#chatlist .chat-delete');if(!del)return;
- e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
- const id=del.dataset.chatId;if(!id)return;
- const item=chats.find(c=>String(c.id)===String(id));if(!item)return;
- if(!confirm('Удалить чат «'+item.name+'»?'))return;
- if(String(id).startsWith('grp-')&&sbUser){
-   const {error}=await sb.from('group_members').delete().eq('group_id',String(id).slice(4)).eq('user_id',sbUser.id);
-   if(error){alert('Не удалось покинуть группу: '+error.message);return}
- }
- const hidden=getHidden();hidden.add(String(id));localStorage.setItem(hiddenChatKey,JSON.stringify([...hidden]));
- const index=chats.findIndex(c=>String(c.id)===String(id));if(index>=0)chats.splice(index,1);
- save();
- if(String(active)===String(id)){active='';app.classList.remove('openchat');$('#messageInput').disabled=true;$('#headName').textContent='Snow Global';$('#headStatus').textContent='Выберите чат слева';$('#messages').innerHTML='<div class="empty">Выберите чат слева, чтобы открыть переписку</div>'}
- renderList();
-},true);
  const composer=$('#composer');
  const voiceBtn=document.createElement('button');
  voiceBtn.type='button';voiceBtn.className='voice-record';voiceBtn.id='voiceRecordBtn';voiceBtn.title='Записать голосовое сообщение';voiceBtn.setAttribute('aria-label','Записать голосовое сообщение');voiceBtn.textContent='🎙';
@@ -786,7 +748,7 @@ document.addEventListener('click',async e=>{
  dialog.innerHTML='<div class="inner"><strong id="chatDeleteTitle">Удалить чат?</strong><p id="chatDeleteText">Чат исчезнет из твоего списка.</p><div class="actions"><button type="button" id="chatDeleteCancel">Отмена</button><button type="button" class="confirm" id="chatDeleteConfirm">Удалить</button></div></div>';
  document.body.append(dialog);
  let timer=null,selectedId=null,selectedName='';
- const closeMenu=()=>{menu.classList.remove('show');selectedId=null};
+ const closeMenu=()=>{menu.classList.remove('show')};
  const showMenu=(row,x,y)=>{
    const id=String(row.dataset.chatId||'');
    if(!id)return;
