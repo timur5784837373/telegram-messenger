@@ -132,6 +132,35 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 .sg-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #sgiMembers{max-height:30dvh;overflow:auto}
 </style>
+<style id="sg-stability-fixes">
+/* Keep the message list as the only scrolling area. */
+html,body{height:100%;min-height:100%;overflow:hidden}
+.app{height:100dvh;min-height:0;overflow:hidden}
+.main{height:100%;min-height:0;overflow:hidden}
+.chathead{flex:0 0 64px;min-height:58px}
+.messages{flex:1 1 0;min-height:0;height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:stretch}
+.composerwrap{flex:0 0 auto;min-height:76px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.composer{width:100%;min-height:58px;align-items:center}
+.composer textarea{min-width:0;min-height:44px;max-height:120px;line-height:1.45;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);align-self:center}
+.msg{flex:0 0 auto;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.45;color:var(--text)}
+.msg>div:not(.msgtime){white-space:pre-wrap;overflow-wrap:anywhere}
+#sgSettings{z-index:10080!important}
+#sgGroupInfo{z-index:10070!important}
+#sgiInviteList{display:flex;flex-direction:column;gap:7px}
+.sg-person{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.sg-person span{min-width:0;flex:1}
+.sg-person small{display:block;color:var(--muted)}
+#sgiInviteStatus{margin-top:10px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .main{height:100dvh}
+ .chathead{flex-basis:58px}
+ .messages{padding:12px 12px 16px}
+ .composerwrap{padding:7px 8px max(12px,env(safe-area-inset-bottom))}
+ .composer{min-height:60px}
+ .composer textarea{min-height:46px;font-size:16px}
+ .msg{max-width:90%}
+}
+</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
@@ -1091,13 +1120,20 @@ if ('serviceWorker' in navigator) {
    if(!people?.length)box.textContent='Список участников пуст.';
  }
  async function loadFriends(){
-   const box=byId('sgiInviteList');box.innerHTML='<div class="muted">Загрузка друзей…</div>';
-   const {data:rels,error}=await sb.from('friend_requests').select('requester_id,addressee_id').eq('status','accepted').or('requester_id.eq.'+sbUser.id+',addressee_id.eq.'+sbUser.id);
-   if(error)throw error;
-   const ids=[...new Set((rels||[]).map(r=>r.requester_id===sbUser.id?r.addressee_id:r.requester_id))].filter(id=>id&&!memberIds.includes(id));
-   if(!ids.length){box.textContent='Нет друзей, которых ещё нет в группе.';return}
-   const {data:people,error:pe}=await sb.from('user_profiles').select('id,display_name,public_id,avatar_url').in('id',ids);
-   if(pe)throw pe;
+   const box=byId('sgiInviteList');box.innerHTML='<div class="muted">Загружаем подтверждённых друзей…</div>';
+   if(!sbUser){box.textContent='Сначала войдите в аккаунт.';return}
+   const {data:rels,error}=await sb.from('friend_requests')
+     .select('id,requester_id,addressee_id,status,created_at')
+     .or('requester_id.eq.'+sbUser.id+',addressee_id.eq.'+sbUser.id)
+     .order('created_at',{ascending:false});
+   if(error)throw new Error('Не удалось получить список друзей: '+error.message);
+   const accepted=(rels||[]).filter(r=>r.status==='accepted');
+   const ids=[...new Set(accepted.map(r=>r.requester_id===sbUser.id?r.addressee_id:r.requester_id))]
+     .filter(id=>id&&!memberIds.map(String).includes(String(id)));
+   if(!ids.length){box.textContent='Нет друзей для добавления. Сначала добавьте человека в друзья и дождитесь принятия заявки.';return}
+   const {data:people,error:pe}=await sb.from('user_profiles')
+     .select('id,display_name,public_id,avatar_url').in('id',ids);
+   if(pe)throw new Error('Не удалось загрузить профили друзей: '+pe.message);
    box.innerHTML='';
    (people||[]).forEach(p=>{
      const label=document.createElement('label');label.className='sg-person';
@@ -1106,7 +1142,7 @@ if ('serviceWorker' in navigator) {
      const small=document.createElement('small');small.textContent=p.public_id||'';name.append(small);
      label.append(cb,name);box.append(label);
    });
-   if(!people?.length)box.textContent='Нет друзей, которых ещё нет в группе.';
+   if(!people?.length)box.textContent='Друзья найдены, но их профили недоступны.';
  }
  async function openGroupInfo(id,name,showInvites=false){
    if(!sbUser){alert('Сначала войдите в аккаунт.');return}
@@ -1146,12 +1182,16 @@ if ('serviceWorker' in navigator) {
    if(!chosen.length){status('Сначала выберите хотя бы одного друга.');return}
    const btn=byId('sgiAddSelected');btn.disabled=true;status('Добавляем участников…');
    try{
+     const {data:sessionData}=await sb.auth.getSession();
+     if(!sessionData?.session?.user)throw new Error('Сессия истекла. Войди в аккаунт заново.');
      for(const uid of chosen){
        const {error}=await sb.rpc('add_group_member',{p_group_id:groupId,p_user_id:uid});
-       if(error)throw error;
+       if(error)throw new Error('Не удалось добавить выбранного друга: '+error.message);
      }
-     await getMembers(groupId);await loadFriends();status('Готово: участники добавлены.');
-     if(typeof loadRemoteGroups==='function')await loadRemoteGroups();
+     await getMembers(groupId);
+     await loadFriends();
+     status('Готово! Добавлено участников: '+chosen.length+'. Список обновлён.');
+     if(typeof window.sgRefreshGroups==='function')await window.sgRefreshGroups();
    }catch(e){status('Не удалось добавить: '+e.message)}
    finally{btn.disabled=false}
  };
@@ -1268,4 +1308,39 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
 })();
 </script>
 
+<script id="sg-final-controls">
+(()=>{
+ const settings=document.getElementById('sgSettings');
+ const settingsBtn=document.getElementById('sgSettingsBtn');
+ if(settings&&settingsBtn){
+   settingsBtn.addEventListener('click',e=>{
+     e.preventDefault();e.stopPropagation();
+     settings.classList.add('show');
+   },true);
+   settings.addEventListener('click',e=>{if(e.target===settings)settings.classList.remove('show')});
+   document.getElementById('sgSettingsClose')?.addEventListener('click',()=>settings.classList.remove('show'));
+ }
+ const groupBtn=document.getElementById('sgAddToGroupBtn');
+ const infoBtn=document.getElementById('profileBtn');
+ const openGroup=()=>{
+   const id=String(window.active||'');
+   if(!id.startsWith('grp-'))return;
+   const chat=(window.chats||[]).find(x=>String(x.id)===id);
+   if(typeof window.sgOpenGroupInfo==='function')window.sgOpenGroupInfo(id.slice(4),chat?.name||document.getElementById('headName')?.textContent||'Группа',true);
+ };
+ groupBtn?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();openGroup()},true);
+ infoBtn?.addEventListener('click',e=>{
+   const id=String(window.active||'');
+   if(!id.startsWith('grp-'))return;
+   e.preventDefault();e.stopImmediatePropagation();openGroup();
+ },true);
+ const box=document.getElementById('messages');
+ if(box){
+   const keepBottom=()=>{box.scrollTop=box.scrollHeight};
+   const observer=new MutationObserver(()=>requestAnimationFrame(keepBottom));
+   observer.observe(box,{childList:true,subtree:true});
+   window.addEventListener('resize',()=>requestAnimationFrame(keepBottom));
+ }
+})();
+</script>
 </body></html>
