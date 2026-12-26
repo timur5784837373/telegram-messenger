@@ -200,9 +200,9 @@ $('#menuBtn').onclick=()=>{
    if(e.target===panel||e.target.id==='sgQuickClose'){panel.classList.remove('show');return}
    const action=e.target.closest('[data-action]')?.dataset.action;if(!action)return;
    panel.classList.remove('show');
-   if(action==='profile')openProfile();
-   if(action==='friends')document.getElementById('friendsBtn')?.click()||document.querySelector('[data-filter="friends"]')?.click();
-   if(action==='groups'){document.querySelector('[data-filter="groups"]')?.click();app.classList.remove('openchat')}
+   if(action==='profile')document.getElementById('sidebarProfileBtn')?.click();
+   if(action==='friends')document.querySelector('.filters [data-filter="friends"]')?.click();
+   if(action==='groups')document.querySelector('.filters [data-filter="groups"]')?.click();
    if(action==='settings')document.getElementById('sgSettingsBtn')?.click();
    if(action==='global'){const g=chats.find(c=>c.id==='global');if(g)selectChat('global')}
   });
@@ -1257,8 +1257,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
    }
    cfg.notifications=enabled;el('sgNotifications').checked=enabled;save();
  });
- const menu=el('menuBtn');
- if(menu)menu.addEventListener('click',()=>{cfg.theme=cfg.theme==='dark'?'light':'dark';save();apply();fill()});
+ /* Theme is changed only from the settings panel; menu button opens navigation. */
  window.SnowGlobalSettings={get:()=>({...cfg}),notify:(title,body)=>{
    if((title==='Общий чат'||title==='global')&&localStorage.getItem('sg_global_muted')==='1')return;
    if(cfg.sound){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=.04;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12);o.onended=()=>c.close()}}catch(e){}}
