@@ -150,7 +150,7 @@ if(!chats.some(c=>c.id==='saved'))chats.unshift(seed[0]);
 let active=chats[0]?.id||'saved',filter='all';
 function save(){localStorage.setItem('tg_demo_chats',JSON.stringify(chats))}
 function initials(n){return n.trim().slice(0,1).toUpperCase()||'?'}
-function renderList(){const search=$('#search'),list=$('#chatlist');if(!search||!list)return;const q=search.value.toLowerCase();list.innerHTML='';chats.filter(c=>(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q)).forEach(c=>{const messages=Array.isArray(c.messages)?c.messages:[];const last=messages.length?messages[messages.length-1]:null;const b=document.createElement('button');b.type='button';b.className='chatrow'+(c.id===active?' active':'');b.innerHTML='<div class="avatar"></div><div class="chatmeta"><div class="chatline"><span class="chatname"></span><span class="time"></span></div><div class="preview"></div></div>';b.querySelector('.avatar').className='avatar '+String(c.color||'green');b.querySelector('.avatar').textContent=String(c.initial||initials(c.name||'Чат'));b.querySelector('.chatname').textContent=String(c.name||'Чат');b.querySelector('.time').textContent=last?.time||'';b.querySelector('.preview').textContent=last?.text||'Нет сообщений';b.onclick=()=>selectChat(c.id);list.append(b)})}
+function renderList(){const search=$('#search'),list=$('#chatlist');if(!search||!list)return;const q=search.value.toLowerCase();list.innerHTML='';chats.filter(c=>(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q)).forEach(c=>{const messages=Array.isArray(c.messages)?c.messages:[];const last=messages.length?messages[messages.length-1]:null;const b=document.createElement('button');b.type='button';b.className='chatrow'+(c.id===active?' active':'');b.innerHTML='<div class="avatar"></div><div class="chatmeta"><div class="chatline"><span class="chatname"></span><span class="time"></span></div><div class="preview"></div></div>';b.querySelector('.avatar').className='avatar '+String(c.color||'green');b.querySelector('.avatar').textContent=c.avatarUrl?'':String(c.initial||initials(c.name||'Чат'));b.querySelector('.avatar').style.backgroundImage=c.avatarUrl?'url("'+String(c.avatarUrl).replace(/"/g,'%22')+'")':'';b.querySelector('.avatar').style.backgroundSize='cover';b.querySelector('.avatar').style.backgroundPosition='center';b.querySelector('.chatname').textContent=String(c.name||'Чат');b.querySelector('.time').textContent=last?.time||'';b.querySelector('.preview').textContent=last?.text||'Нет сообщений';b.onclick=()=>selectChat(c.id);list.append(b)})}
 function selectChat(id){active=id;let c=chats.find(x=>x.id===id);if(!c)return;app.classList.add('openchat');$('#headAvatar').textContent=c.initial;$('#headAvatar').style.backgroundImage='';$('#headAvatar').className='avatar '+c.color;$('#headName').textContent=c.name;$('#headStatus').textContent=c.status||'был(а) недавно';$('#messageInput').disabled=false;renderMessages();renderList();$('#messageInput').focus()}
 function addMessageMenu(el, text, deleteAction){
   const wrap=document.createElement('div');wrap.className='message-menu-wrap';
@@ -946,7 +946,7 @@ if ('serviceWorker' in navigator) {
 <style id="sg-profile-groups-v2">
 #sgGroupDescription{width:100%;min-height:68px;resize:vertical;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--hover);color:var(--text);font:inherit;margin:5px 0 10px}
 .sg-info-card{width:min(460px,100%);max-height:88dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 60px #0007}
-.sg-info-card h2{margin:0 0 12px}.sg-info-cover{height:92px;border-radius:12px;background:linear-gradient(125deg,#168acd,#203f61);margin-bottom:14px;display:grid;place-items:center;font-size:34px}
+.sg-info-card h2{margin:0 0 12px}.sg-info-cover{width:92px;height:92px;border-radius:50%;background:linear-gradient(125deg,#168acd,#203f61);margin:0 0 14px;display:grid;place-items:center;font-size:34px;font-weight:750;color:#fff;background-size:cover;background-position:center;border:3px solid var(--line);overflow:hidden}.sg-member-avatar{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#168acd,#315d83);color:#fff;font-weight:700}.sg-member-avatar img{width:100%;height:100%;object-fit:cover}
 .sg-member{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--hover)}
 .sg-member small{display:block;color:var(--muted)}
 #sgGroupInfo{position:fixed;inset:0;z-index:40;background:#0009;display:none;place-items:center;padding:16px}
@@ -1083,7 +1083,7 @@ if ('serviceWorker' in navigator) {
          };img.src=reader.result;
        };reader.readAsDataURL(file);
      });
-     const {error}=await sb.from('chat_groups').update({avatar_url:url}).eq('id',groupId).eq('created_by',sbUser.id);
+     const {error}=await sb.rpc('set_group_avatar_url',{p_group_id:groupId,p_avatar_url:url});
      if(error)throw error;
      setAvatar(byId('sgiCover'),url,groupName);
      const chat=chats.find(x=>String(x.id)==='grp-'+groupId);
