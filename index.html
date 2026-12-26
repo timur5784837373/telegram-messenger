@@ -164,6 +164,16 @@ html,body{height:100%;min-height:100%;overflow:hidden}
 /* Brand logo + desktop header spacing */
 .brand::before{content:"";display:inline-block;width:22px;height:22px;margin-right:7px;vertical-align:-5px;border-radius:6px;background-image:url("https://drive.google.com/thumbnail?id=15T1QMWeGy5nPHh6MmTX93QSfsxH-JnVj&sz=w256");background-position:center;background-size:cover;background-repeat:no-repeat}
 @media(min-width:701px){.top{gap:6px;padding:0 10px}.top .brand{min-width:105px;flex:1;margin:0 4px;font-size:15px}.top #authBtn{margin-left:7px;padding-left:10px;padding-right:10px}.top #sidebarProfileBtn{margin-left:2px}}
+
+/* Desktop header: reserve separate space for every control */
+@media(min-width:701px){
+ .top{display:grid;grid-template-columns:36px 36px minmax(0,1fr) auto 36px 36px;align-items:center;gap:8px;padding:0 10px}
+ .top>.iconbtn{width:36px;height:36px;min-width:36px}
+ .top>.brand{display:block;min-width:0;width:auto;max-width:100%;margin:0;flex:none;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top>#authBtn{justify-self:end;margin:0;height:30px;padding:0 8px;font-size:11px}
+ .top>#sidebarProfileBtn{width:34px;height:34px;min-width:34px;margin:0}
+ .top>#newBtn{width:36px;height:36px;margin:0}
+}
 </style>
 </head>
 <body><div class="app" id="app">
