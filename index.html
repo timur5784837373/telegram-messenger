@@ -896,7 +896,7 @@ sb.auth.getSession().then(({data,error})=>{
 <script>
 /* Snow Global: always check the published page instead of relying on an old WebView cache. */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=20261226-2', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('./sw.js?v=20261226-3', { updateViaCache: 'none' })
     .then(registration => registration.update())
     .catch(error => console.warn('Обновление приложения недоступно:', error));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
