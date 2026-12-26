@@ -1238,9 +1238,10 @@ if ('serviceWorker' in navigator) {
      byId('sgiName').textContent=groupName;byId('sgiDescription').value=g.description||'';
      byId('sgiAbout').textContent='Участники: '+memberIds.length;
      setAvatar(byId('sgiCover'),g.avatar_url,groupName);
-     await getMembers(groupId);
      const isCreator=String(creatorId)===String(sbUser.id);
      await loadAdminPermissions();
+     await getMembers(groupId);
+     byId('sgiAbout').textContent='Участники: '+memberIds.length;
      const myPerm=adminPerms.find(x=>String(x.user_id)===String(sbUser.id))||{};
      canEditInfo=isCreator||!!myPerm.can_edit_info;canAddMembers=isCreator||!!myPerm.can_add_members;
      byId('sgiSettingsToggle').style.display=(canEditInfo||canAddMembers||isCreator)?'inline-flex':'none';
