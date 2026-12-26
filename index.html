@@ -748,6 +748,13 @@ sb.auth.getSession().then(({data,error})=>{
  dialog.innerHTML='<div class="inner"><strong id="chatDeleteTitle">Удалить чат?</strong><p id="chatDeleteText">Чат исчезнет из твоего списка.</p><div class="actions"><button type="button" id="chatDeleteCancel">Отмена</button><button type="button" class="confirm" id="chatDeleteConfirm">Удалить</button></div></div>';
  document.body.append(dialog);
  let timer=null,selectedId=null,selectedName='';
+ const hiddenChatKey='sg_hidden_chats_v1';
+ const getHidden=()=>{
+   try{
+     const value=JSON.parse(localStorage.getItem(hiddenChatKey)||'[]');
+     return new Set(Array.isArray(value)?value.map(String):[]);
+   }catch(_){return new Set()}
+ };
  const closeMenu=()=>{menu.classList.remove('show')};
  const showMenu=(row,x,y)=>{
    const id=String(row.dataset.chatId||'');
