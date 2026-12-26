@@ -514,6 +514,7 @@ sb.auth.getSession().then(({data,error})=>{
    });
    save();renderList();
  }
+ window.sgRefreshGroups=loadRemoteGroups;
  async function loadGroupMessages(groupId){
    if(active!=='grp-'+groupId)return;
    const box=$id('messages');box.innerHTML='<div class="empty">Загрузка группы…</div>';
@@ -1323,14 +1324,14 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  const groupBtn=document.getElementById('sgAddToGroupBtn');
  const infoBtn=document.getElementById('profileBtn');
  const openGroup=()=>{
-   const id=String(window.active||'');
+   const id=String(active||'');
    if(!id.startsWith('grp-'))return;
-   const chat=(window.chats||[]).find(x=>String(x.id)===id);
+   const chat=chats.find(x=>String(x.id)===id);
    if(typeof window.sgOpenGroupInfo==='function')window.sgOpenGroupInfo(id.slice(4),chat?.name||document.getElementById('headName')?.textContent||'Группа',true);
  };
  groupBtn?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();openGroup()},true);
  infoBtn?.addEventListener('click',e=>{
-   const id=String(window.active||'');
+   const id=String(active||'');
    if(!id.startsWith('grp-'))return;
    e.preventDefault();e.stopImmediatePropagation();openGroup();
  },true);
