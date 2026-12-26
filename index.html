@@ -1109,27 +1109,44 @@ if ('serviceWorker' in navigator) {
      memberIds.forEach((uid,index)=>{const row=document.createElement('div');row.className='sg-member';row.textContent='Участник '+(index+1)+' · '+uid.slice(0,8);box.append(row)});
      return;
    }
-   (people||[]).forEach(p=>{
+   const ordered=[...(people||[])].sort((a,b)=>{
+     if(String(a.id)===String(creatorId))return -1;
+     if(String(b.id)===String(creatorId))return 1;
+     return 0;
+   });
+   const selfProfile=ordered.find(p=>String(p.id)===String(sbUser.id));
+   if(!selfProfile){
+     const fallback=document.createElement('div');fallback.className='sg-member';
+     const avatar=document.createElement('div');avatar.className='sg-member-avatar';avatar.textContent=initial(profile?.name||sbUser.email?.split('@')[0]||'Я');
+     const name=document.createElement('div');name.textContent=profile?.name||sbUser.email?.split('@')[0]||'Вы';
+     const small=document.createElement('small');small.textContent=String(sbUser.id)===String(creatorId)?'Создатель группы':'Вы';name.append(small);fallback.append(avatar,name);box.append(fallback);
+   }
+   ordered.forEach(p=>{
      const row=document.createElement('div');row.className='sg-member';
      const avatar=document.createElement('div');avatar.className='sg-member-avatar';
      if(p.avatar_url){const img=document.createElement('img');img.src=p.avatar_url;img.alt='';avatar.append(img)}
      else avatar.textContent=initial(p.display_name);
      const name=document.createElement('div');name.textContent=p.display_name||'Пользователь';
-     const small=document.createElement('small');small.textContent=p.public_id||'';
+     const small=document.createElement('small');small.textContent=String(p.id)===String(creatorId)?'Создатель группы':(p.public_id||'Участник');
      name.append(small);row.append(avatar,name);box.append(row);
    });
-   if(!people?.length)box.textContent='Список участников пуст.';
+   if(!ordered.length&&!selfProfile)box.textContent='Не удалось получить список участников.';
  }
  async function loadFriends(){
    const box=byId('sgiInviteList');box.innerHTML='<div class="muted">Загружаем друзей…</div>';
    if(!sbUser){box.textContent='Сначала войдите в аккаунт.';return}
-   if(!Array.isArray(friendCache)||!friendCache.length)await loadFriendData();
-   const people=(friendCache||[])
-     .filter(item=>item.status==='accepted'&&item.person&&String(item.person.id)!==String(sbUser.id))
-     .map(item=>item.person)
-     .filter((p,index,all)=>all.findIndex(x=>String(x.id)===String(p.id))===index)
-     .filter(p=>!memberIds.map(String).includes(String(p.id)));
-   if(!people.length){box.textContent='У вас нет друзей в данный момент';return}
+   const {data:requests,error}=await sb.from('friend_requests')
+     .select('requester_id,addressee_id,status')
+     .eq('status','accepted')
+     .or('requester_id.eq.'+sbUser.id+',addressee_id.eq.'+sbUser.id);
+   if(error)throw new Error('Не удалось получить список друзей: '+error.message);
+   const ids=[...new Set((requests||[]).map(r=>String(r.requester_id)===String(sbUser.id)?r.addressee_id:r.requester_id).filter(Boolean))]
+     .filter(id=>String(id)!==String(sbUser.id)&&!memberIds.map(String).includes(String(id)));
+   if(!ids.length){box.textContent='У вас нет друзей в данный момент';return}
+   const {data:people,error:profileError}=await sb.from('user_profiles')
+     .select('id,public_id,display_name,avatar_url').in('id',ids);
+   if(profileError)throw new Error('Не удалось загрузить профили друзей: '+profileError.message);
+   if(!people?.length){box.textContent='У вас нет друзей в данный момент';return}
    box.innerHTML='';
    people.forEach(p=>{
      const label=document.createElement('label');label.className='sg-person';
@@ -1152,7 +1169,7 @@ if ('serviceWorker' in navigator) {
      if(error)throw error;
      if(!g)throw new Error('Группа не найдена или нет доступа.');
      groupName=g.name||groupName;creatorId=g.created_by;
-     byId('sgiName').textContent=groupName;byId('sgiAbout').textContent='Загружено участников: '+memberIds.length;
+     byId('sgiName').textContent=groupName;byId('sgiAbout').textContent='Участники: '+memberIds.length;
      setAvatar(byId('sgiCover'),g.avatar_url,groupName);
      await getMembers(groupId);
      const isCreator=creatorId===sbUser.id;
