@@ -114,6 +114,24 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;opa
 .sg-add-to-group:active{transform:scale(.98)}
 @media(max-width:520px){.sg-add-to-group{padding:8px;font-size:12px}.chathead{gap:6px}}
 </style>
+<style id="sg-quick-menu-style">
+.sg-quick-menu{position:fixed;inset:0;z-index:10020;background:#020916aa;display:none;align-items:flex-start;justify-content:flex-start;padding:14px}
+.sg-quick-menu.show{display:flex}
+.sg-quick-card{width:min(330px,90vw);background:linear-gradient(155deg,#1d3550,#122338);border:1px solid #ffffff20;border-radius:20px;padding:14px;box-shadow:0 18px 55px #0009;color:#f4f7fb}
+.sg-quick-head{display:flex;align-items:center;justify-content:space-between;padding:5px 5px 14px;font-size:18px}
+.sg-quick-head button{font-size:25px;padding:3px 10px;color:#fff}
+.sg-quick-card>[data-action]{display:block;width:100%;text-align:left;padding:14px 12px;border-radius:12px;margin:4px 0;background:#ffffff0b;color:#f4f7fb;font-size:15px}
+.sg-quick-card>[data-action]:active{background:#ffffff20}
+.sg-quick-foot{padding:12px 5px 2px;color:#9fb3c9;font-size:12px}
+.composerwrap{width:100%;padding:10px 12px max(14px,env(safe-area-inset-bottom))}
+.composer{width:100%;min-height:60px;padding:9px 12px;gap:10px;border-radius:18px}
+.composer textarea{min-height:46px;max-height:140px;padding:12px 6px;font-size:16px;line-height:1.4}
+@media(max-width:700px){.composerwrap{padding:8px 8px max(14px,env(safe-area-inset-bottom))}.composer{min-height:62px;padding:9px 10px}.composer textarea{min-height:48px}}
+.sg-member{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.sg-member small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.sg-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#sgiMembers{max-height:30dvh;overflow:auto}
+</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
@@ -171,7 +189,26 @@ function openModal(){$('#newName').value='';$('#modalbg').classList.add('show');
 $('#newBtn').onclick=openModal;$('#cancelModal').onclick=()=>$('#modalbg').classList.remove('show');$('#modalbg').onclick=e=>{if(e.target.id==='modalbg')$('#modalbg').classList.remove('show')};
 $('#createChat').onclick=()=>{let name=$('#newName').value.trim();if(!name)return;let c={id:'c'+Date.now(),name,initial:initials(name),color:['green','orange','purple'][chats.length%3],status:'был(а) недавно',kind:'personal',messages:[]};chats.unshift(c);save();$('#modalbg').classList.remove('show');selectChat(c.id)};
 $('#search').oninput=renderList;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{const friends=b.dataset.filter==='friends';filter=friends?'all':b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));$('#friendsTools')?.classList.toggle('show',friends);$('#chatlist')?.classList.toggle('friends-mode',friends);if(!friends)renderList()});
-$('#backBtn').onclick=()=>app.classList.remove('openchat');$('#menuBtn').onclick=()=>document.body.classList.toggle('dark');$('#profileBtn').onclick=()=>{document.body.classList.toggle('dark')};
+$('#backBtn').onclick=()=>app.classList.remove('openchat');
+$('#menuBtn').onclick=()=>{
+ let panel=document.getElementById('sgQuickMenu');
+ if(!panel){
+  panel=document.createElement('div');panel.id='sgQuickMenu';panel.className='sg-quick-menu';
+  panel.innerHTML='<div class="sg-quick-card"><div class="sg-quick-head"><strong>Snow Global</strong><button type="button" id="sgQuickClose">×</button></div><button data-action="profile">👤 Мой профиль</button><button data-action="friends">👥 Друзья и заявки</button><button data-action="groups">💬 Мои группы</button><button data-action="settings">⚙ Настройки приложения</button><button data-action="global">🌐 Общий чат</button><div class="sg-quick-foot">Быстрый доступ к разделам</div></div>';
+  document.body.append(panel);
+  panel.addEventListener('click',e=>{
+   if(e.target===panel||e.target.id==='sgQuickClose'){panel.classList.remove('show');return}
+   const action=e.target.closest('[data-action]')?.dataset.action;if(!action)return;
+   panel.classList.remove('show');
+   if(action==='profile')openProfile();
+   if(action==='friends')document.getElementById('friendsBtn')?.click()||document.querySelector('[data-filter="friends"]')?.click();
+   if(action==='groups'){document.querySelector('[data-filter="groups"]')?.click();app.classList.remove('openchat')}
+   if(action==='settings')document.getElementById('sgSettingsBtn')?.click();
+   if(action==='global'){const g=chats.find(c=>c.id==='global');if(g)selectChat('global')}
+  });
+ }
+ panel.classList.add('show');
+};$('#profileBtn').onclick=()=>{document.body.classList.toggle('dark')};
 $('#attachBtn').onclick=()=>$('#fileInput').click();$('#fileInput').onchange=()=>{let f=$('#fileInput').files[0];if(f)$('#messageInput').value+='[Файл: '+f.name+'] ';};
 renderList();active='';app.classList.remove('openchat');
 const PROFILE_KEY='snow_global_profile_v1';
@@ -979,11 +1016,16 @@ if ('serviceWorker' in navigator) {
    const {data:members,error}=await sb.from('group_members').select('user_id').eq('group_id',id);
    if(error)throw error;
    memberIds=[...new Set((members||[]).map(x=>x.user_id))];
-   const {data:people,error:pe}=memberIds.length
-     ?await sb.from('user_profiles').select('id,public_id,display_name,avatar_url').in('id',memberIds)
-     :{data:[],error:null};
-   if(pe)throw pe;
+   let people=[],profileError=null;
+   if(memberIds.length){
+     const result=await sb.from('user_profiles').select('id,public_id,display_name,avatar_url').in('id',memberIds);
+     people=result.data||[];profileError=result.error;
+   }
    const box=byId('sgiMembers');box.innerHTML='';
+   if(profileError){
+     memberIds.forEach((uid,index)=>{const row=document.createElement('div');row.className='sg-member';row.textContent='Участник '+(index+1)+' · '+uid.slice(0,8);box.append(row)});
+     return;
+   }
    (people||[]).forEach(p=>{
      const row=document.createElement('div');row.className='sg-member';
      const avatar=document.createElement('div');avatar.className='sg-member-avatar';
@@ -1096,12 +1138,12 @@ if ('serviceWorker' in navigator) {
  byId('sgiClose').onclick=()=>modal.classList.remove('show');
  modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show')};
  const profileButton=byId('profileBtn');
- profileButton.addEventListener('click',e=>{
-   if(!String(active).startsWith('grp-'))return;
-   e.preventDefault();e.stopImmediatePropagation();
+ profileButton.onclick=e=>{
+   if(!String(active).startsWith('grp-')){openProfile();return}
+   e.preventDefault();e.stopPropagation();
    const chat=chats.find(x=>String(x.id)===String(active));
-   openGroupInfo(String(active).slice(4),chat?.name||byId('headName').textContent,false);
- },true);
+   openGroupInfo(String(active).slice(4),chat?.name||byId('headName').textContent,true);
+ };
  byId('sgAddToGroupBtn').onclick=e=>{
    e.preventDefault();e.stopPropagation();
    if(!String(active).startsWith('grp-'))return;
