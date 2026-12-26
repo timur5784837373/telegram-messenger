@@ -295,7 +295,7 @@ $('#idSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('#findById').
 /* Supabase Auth + real shared global chat */
 const SB_URL = 'https://krzfgqonubawrjpfmfud.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtyemZncW9udWJhd3JqcGZtZnVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzgyMDQsImV4cCI6MjExMzc1NDIwNH0.kB3ecL8VMeC9v12q_Z-uMtiwIE5l961ZZ4ygTdWBymI';
-const sb = window.supabase.createClient(SB_URL, SB_KEY);
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 let sbUser = null;
 let globalChannel = null;
 const globalChat = {id:'global',name:'Общий чат',initial:'🌐',color:'green',status:'общий чат Snow Global',kind:'groups',messages:[]};
@@ -349,7 +349,7 @@ $('#authSignOut').onclick=async()=>{
   button.disabled=true;
   setAuthStatus('Выполняется выход…');
   try{
-    const {error}=await sb.auth.signOut({scope:'global'});
+    const {error}=await sb.auth.signOut({scope:'local'});
     if(error) throw error;
     sbUser=null;
     updateAuthUi();
@@ -620,7 +620,7 @@ sb.auth.getSession().then(({data,error})=>{
       catch(e){await loadScript('https://unpkg.com/@supabase/supabase-js@2');}
     }
     if(!window.supabase?.createClient)throw new Error('Библиотека Supabase не загрузилась. Проверь интернет и обнови страницу.');
-    const client=window.supabase.createClient('https://krzfgqonubawrjpfmfud.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtyemZncW9udWJhd3JqcGZtZnVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzgyMDQsImV4cCI6MjExMzc1NDIwNH0.kB3ecL8VMeC9v12q_Z-uMtiwIE5l961ZZ4ygTdWBymI');
+    const client=window.supabase.createClient('https://krzfgqonubawrjpfmfud.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtyemZncW9udWJhd3JqcGZtZnVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzgyMDQsImV4cCI6MjExMzc1NDIwNH0.kB3ecL8VMeC9v12q_Z-uMtiwIE5l961ZZ4ygTdWBymI', {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     const run=async(button,action)=>{
       if(!button)return;
       button.onclick=async()=>{
