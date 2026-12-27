@@ -8,9 +8,51 @@ let chats=Array.isArray(storedChats)?storedChats.filter(c=>c&&typeof c==='object
 if(!chats.some(c=>c.id==='saved'))chats.unshift(seed[0]);
 let active=chats[0]?.id||'saved',filter='all';
 function save(){localStorage.setItem('tg_demo_chats',JSON.stringify(chats))}
+
 function initials(n){return n.trim().slice(0,1).toUpperCase()||'?'}
-function renderList(){const search=$('#search'),list=$('#chatlist');if(!search||!list)return;const q=search.value.toLowerCase();list.innerHTML='';chats.filter(c=>(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q)).forEach(c=>{const messages=Array.isArray(c.messages)?c.messages:[];const last=messages.length?messages[messages.length-1]:null;const b=document.createElement('button');b.type='button';b.className='chatrow'+(c.id===active?' active':'');b.innerHTML='<div class="avatar"></div><div class="chatmeta"><div class="chatline"><span class="chatname"></span><span class="time"></span></div><div class="preview"></div></div>';b.querySelector('.avatar').className='avatar '+String(c.color||'green');if(c.id==='global'&&!c.avatarUrl){b.querySelector('.avatar').innerHTML='<svg class="sg-global-group-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19"/><path d="M16 5.3a3 3 0 0 1 0 5.8M17 13.4a4.3 4.3 0 0 1 3.5 4.3V19"/></svg>';b.querySelector('.avatar').classList.add('sg-global-avatar')}else{b.querySelector('.avatar').textContent=c.avatarUrl?'':String(c.initial||initials(c.name||'Чат'))}b.querySelector('.avatar').style.backgroundImage=c.avatarUrl?'url("'+String(c.avatarUrl).replace(/"/g,'%22')+'")':'';b.querySelector('.avatar').style.backgroundSize='cover';b.querySelector('.avatar').style.backgroundPosition='center';b.querySelector('.chatname').textContent=String(c.name||'Чат');b.querySelector('.time').textContent=last?.time||'';b.querySelector('.preview').textContent=last?.text||'Нет сообщений';b.onclick=()=>selectChat(c.id);list.append(b)})}
-function selectChat(id){active=id;let c=chats.find(x=>x.id===id);if(!c)return;app.classList.add('openchat');$('#headAvatar').textContent=c.initial;$('#headAvatar').style.backgroundImage='';$('#headAvatar').className='avatar '+c.color;$('#headName').textContent=c.name;$('#headStatus').textContent=c.status||'был(а) недавно';$('#messageInput').disabled=false;renderMessages();renderList();$('#messageInput').focus()}
+/* Private-chat daily streaks: the database trigger is the source of truth. */
+const sgStreakCache=new Map();
+function sgStreakCurrent(peerId){
+ const row=sgStreakCache.get(String(peerId));if(!row)return 0;
+ const today=new Date().toISOString().slice(0,10),yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+ return row.last_counted_date>=yesterday?Number(row.current_streak||0):0;
+}
+async function sgLoadStreak(peerId){
+ if(!sbUser||!peerId)return null;
+ const ids=[String(sbUser.id),String(peerId)].sort();
+ const {data,error}=await sb.from('private_chat_streaks').select('user_low,user_high,current_streak,best_streak,last_counted_date').eq('user_low',ids[0]).eq('user_high',ids[1]).maybeSingle();
+ if(error){console.warn('Не удалось загрузить серию переписки:',error.message);return null}
+ if(data)sgStreakCache.set(String(peerId),data);else sgStreakCache.delete(String(peerId));
+ if(String(active)==='dm-'+String(peerId))sgRenderHeaderStreak(peerId);
+ renderList();
+ return data||null;
+}
+function sgRenderHeaderStreak(peerId){
+ let badge=document.getElementById('sgStreakHeader');
+ if(!String(active).startsWith('dm-')||!peerId){badge?.remove();return}
+ if(!badge){badge=document.createElement('button');badge.type='button';badge.id='sgStreakHeader';badge.className='sg-streak-header';badge.title='Статистика серии переписки';$('#headStatus')?.after(badge)}
+ const count=sgStreakCurrent(peerId);badge.textContent='🔥 '+count;badge.onclick=()=>sgOpenStreakStats(peerId);
+}
+async function sgOpenStreakStats(peerId){
+ await sgLoadStreak(peerId);
+ const row=sgStreakCache.get(String(peerId));
+ const count=sgStreakCurrent(peerId),best=Number(row?.best_streak||0);
+ let modal=document.getElementById('sgStreakModal');
+ if(!modal){modal=document.createElement('div');modal.id='sgStreakModal';modal.className='sg-streak-modal';modal.innerHTML='<section class="sg-streak-card" role="dialog" aria-modal="true" aria-labelledby="sgStreakTitle"><button class="sg-streak-close" type="button" aria-label="Закрыть">×</button><div class="sg-streak-flame">🔥</div><h2 id="sgStreakTitle">Серия переписки</h2><div class="sg-streak-current" id="sgStreakCurrent">0</div><div class="sg-streak-caption">дней подряд</div><div class="sg-streak-best" id="sgStreakBest">Лучшая серия: 0 дней</div><p id="sgStreakHint"></p></section>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.sg-streak-close'))modal.classList.remove('show')})}
+ const person=chats.find(c=>String(c.id)==='dm-'+String(peerId));
+ modal.querySelector('#sgStreakTitle').textContent='Серия с '+(person?.name||'другом');
+ modal.querySelector('#sgStreakCurrent').textContent=String(count);
+ modal.querySelector('#sgStreakBest').textContent='Лучшая серия: '+best+' '+(best===1?'день':best>=2&&best<=4?'дня':'дней');
+ const today=new Date().toISOString().slice(0,10);
+ const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+ const last=row?.last_counted_date;
+ modal.querySelector('#sgStreakHint').textContent=last===today?'Вы оба уже написали сегодня. Серия продлена!':last===yesterday?'Напишите друг другу сегодня, чтобы сохранить серию.':'Чтобы начать серию, каждый из вас должен отправить хотя бы одно сообщение сегодня.';
+ modal.classList.add('show');
+}
+$('#chatlist')?.addEventListener('click',e=>{const badge=e.target.closest('.sg-streak-mini');if(!badge)return;e.preventDefault();e.stopPropagation();sgOpenStreakStats(badge.dataset.peerId)});
+
+function renderList(){const search=$('#search'),list=$('#chatlist');if(!search||!list)return;const q=search.value.toLowerCase();list.innerHTML='';chats.filter(c=>(filter==='all'||c.kind===filter)&&String(c.name||'').toLowerCase().includes(q)).forEach(c=>{const messages=Array.isArray(c.messages)?c.messages:[];const last=messages.length?messages[messages.length-1]:null;const b=document.createElement('button');b.type='button';b.className='chatrow'+(c.id===active?' active':'');b.innerHTML='<div class="avatar"></div><div class="chatmeta"><div class="chatline"><span class="chatname"></span><span class="time"></span></div><div class="preview"></div></div>';b.querySelector('.avatar').className='avatar '+String(c.color||'green');if(c.id==='global'&&!c.avatarUrl){b.querySelector('.avatar').innerHTML='<svg class="sg-global-group-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19"/><path d="M16 5.3a3 3 0 0 1 0 5.8M17 13.4a4.3 4.3 0 0 1 3.5 4.3V19"/></svg>';b.querySelector('.avatar').classList.add('sg-global-avatar')}else{b.querySelector('.avatar').textContent=c.avatarUrl?'':String(c.initial||initials(c.name||'Чат'))}b.querySelector('.avatar').style.backgroundImage=c.avatarUrl?'url("'+String(c.avatarUrl).replace(/"/g,'%22')+'")':'';b.querySelector('.avatar').style.backgroundSize='cover';b.querySelector('.avatar').style.backgroundPosition='center';b.querySelector('.chatname').textContent=String(c.name||'Чат');if(String(c.id).startsWith('dm-')){const peerId=String(c.id).slice(3),count=sgStreakCurrent(peerId),badge=document.createElement('span');badge.className='sg-streak-mini';badge.dataset.peerId=peerId;badge.textContent='🔥 '+count;badge.title='Серия переписки — нажмите для статистики';b.querySelector('.chatline').append(badge)}b.querySelector('.time').textContent=last?.time||'';b.querySelector('.preview').textContent=last?.text||'Нет сообщений';b.onclick=()=>selectChat(c.id);list.append(b)})}
+function selectChat(id){active=id;let c=chats.find(x=>x.id===id);if(!c)return;app.classList.add('openchat');$('#headAvatar').textContent=c.initial;$('#headAvatar').style.backgroundImage='';$('#headAvatar').className='avatar '+c.color;$('#headName').textContent=c.name;$('#headStatus').textContent=c.status||'был(а) недавно';if(String(c.id).startsWith('dm-')){const peerId=String(c.id).slice(3);sgRenderHeaderStreak(peerId);if(!sgStreakCache.has(peerId))sgLoadStreak(peerId)}else{document.getElementById('sgStreakHeader')?.remove()}$('#messageInput').disabled=false;renderMessages();renderList();$('#messageInput').focus()}
 function addMessageMenu(el, text, deleteAction){
   const wrap=document.createElement('div');wrap.className='message-menu-wrap';
   const trigger=document.createElement('button');trigger.type='button';trigger.className='message-dots';trigger.textContent='⋮';trigger.title='Действия с сообщением';trigger.setAttribute('aria-label','Действия с сообщением');
@@ -740,6 +782,7 @@ sb.auth.getSession().then(({data,error})=>{
    if(error){box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+escapeHtml(error.message)+'</div>';return}
    const rows=(data||[]).filter(m=>(m.sender_id===sbUser.id&&m.recipient_id===peerId)||(m.sender_id===peerId&&m.recipient_id===sbUser.id));if(active!==dmName(peerId))return;
    reconcileMessageRows(box,rows,m=>{const el=document.createElement('div');el.className='msg'+(m.sender_id===sbUser.id?' mine':'');const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(body,tm);addMessageMenu(el,m.body,m.sender_id===sbUser.id?async()=>{const {error}=await sb.from('private_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadPrivateMessages(peerId)}:null);return el});
+   await sgLoadStreak(peerId);
  }
  const composer=$('#composer');
  composer.addEventListener('submit',async e=>{
