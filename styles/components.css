@@ -1,0 +1,21 @@
+.brand { color: var(--text-primary); letter-spacing: 0; }
+.brand::before { content: none; }
+.search input, .id-search input, .composer, .modal input, .profile-modal input:not([type=file]), .profile-modal textarea {
+  background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);
+}
+.chatrow { border-radius: var(--radius-md); }
+.chatrow.active, .filter.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); box-shadow: none; }
+.avatar { background: #64748B; box-shadow: none; }
+.avatar.green, .avatar.orange, .avatar.purple { background: #64748B; }
+.messages { display: flex; flex-direction: column; gap: var(--space-2); }
+.msg { position: relative; max-width: min(75%, 600px); padding: var(--space-2) 64px var(--space-2) var(--space-3); border-radius: var(--radius-lg); background: var(--bg-message-in); color: var(--text-primary); box-shadow: none; border: 1px solid var(--border-subtle); white-space: pre-wrap; word-break: break-word; line-height: var(--lh-relaxed); }
+.msg.mine { background: var(--bg-message-out); color: var(--text-primary); border-color: transparent; }
+.msgtime { position: absolute; right: 8px; bottom: 4px; margin: 0; font-size: var(--fs-tiny); color: var(--text-secondary); white-space: nowrap; }
+.composer { box-shadow: none; border-radius: var(--radius-lg); }
+.composer textarea { line-height: var(--lh-normal); }
+.send, .primary, .fab { background: var(--accent); color: #fff; box-shadow: none; }
+.send:hover, .primary:hover { background: var(--accent-hover); }
+.modal, .profile-modal { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); box-shadow: 0 12px 40px rgb(0 0 0 / 18%); }
+.secondary { background: var(--bg-sidebar); border-color: var(--border-subtle); }
+@media (max-width: 700px) { .msg { max-width: min(85%, 600px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
