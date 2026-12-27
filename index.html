@@ -350,6 +350,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #messages>.empty{min-height:100%;display:grid;place-items:center}
 </style>
 <style id="snow-global-group-create-polish">.sg-create-card .sg-person{background:#0d1b2d;border-color:#263e59}.sg-cover-upload:hover,.sg-avatar-upload:hover{border-color:#70baff}</style>
+
+<style id="sg-mobile-navigation-v1">
+.sg-bottom-nav{display:none}
+.sg-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:1;min-width:0;color:#8298b4;font-size:10px;font-weight:650;padding:7px 2px 5px}
+.sg-bottom-nav button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sg-bottom-nav button.active{color:#69b5ff}
+.sg-bottom-nav button.active svg{filter:drop-shadow(0 0 5px #4b9cff55)}
+@media(max-width:700px){
+ .sg-bottom-nav{position:absolute;z-index:30;left:0;right:0;bottom:0;height:66px;padding:5px 8px max(5px,env(safe-area-inset-bottom));display:flex;align-items:center;background:rgba(12,25,42,.97);border-top:1px solid rgba(164,190,224,.14);backdrop-filter:blur(16px)}
+ .app{padding-bottom:66px;height:100dvh;margin:0;border-radius:0}
+ .app.openchat .main{bottom:66px}
+ .app:not(.openchat) .sidebar{bottom:66px}
+ .app:not(.openchat) .main{display:none}
+ .app.openchat .sg-bottom-nav{bottom:0}
+ .app.openchat .composerwrap{padding-bottom:8px}
+ .app.openchat .messages{padding-bottom:18px}
+}
+</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
@@ -361,6 +379,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <section class="messages" id="messages"><div class="empty">Выберите чат, чтобы начать общение</div></section>
 <div class="composerwrap"><form class="composer" id="composer"><button class="iconbtn" type="button" id="attachBtn" title="Прикрепить файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение..." disabled></textarea><button class="send" type="submit" title="Отправить">➤</button></form></div>
 </main></div>
+<nav class="sg-bottom-nav" id="sgBottomNav" aria-label="Основная навигация">
+<button type="button" data-tab="chats" class="active" aria-label="Чаты"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>Чаты</span></button>
+<button type="button" data-tab="feed" aria-label="Лента"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Лента</span></button>
+<button type="button" data-tab="search" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Поиск</span></button>
+<button type="button" data-tab="profile" aria-label="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>Профиль</span></button>
+</nav>
 <div class="modalbg" id="modalbg"><div class="modal"><h2 id="modalTitle">Новое сообщение</h2><label class="muted" for="newName">Имя собеседника или группы</label><input id="newName" maxlength="40" placeholder="Например, Алексей"><div class="modalactions"><button id="cancelModal">Отмена</button><button class="primary" id="createChat">Создать чат</button></div></div></div>
 <div class="modalbg" id="authModal"><div class="modal"><h2>Snow Global — аккаунт</h2><div class="muted" id="authStatus">Войдите или создайте аккаунт, чтобы пользоваться общим чатом.</div><label class="muted" for="authEmail">Электронная почта</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com"><label class="muted" for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 6 символов"><div class="modalactions" style="justify-content:space-between"><button id="authClose" type="button" onclick="document.getElementById('authModal').classList.remove('show')">Закрыть</button><button class="secondary" id="authSignOut" style="display:none">Выйти</button><button class="secondary" id="authSignIn">Войти</button><button class="primary" id="authSignUp">Регистрация</button></div></div></div>
 <input type="file" id="fileInput" hidden>
@@ -1591,6 +1615,33 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
    observer.observe(box,{childList:true,subtree:true});
    window.addEventListener('resize',()=>requestAnimationFrame(keepBottom));
  }
+})();
+</script>
+
+<script id="sg-bottom-navigation-logic">
+(()=>{
+ const nav=document.getElementById('sgBottomNav');if(!nav)return;
+ const setActive=name=>nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+ nav.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]');if(!b)return;
+  const tab=b.dataset.tab;
+  if(tab==='chats'){document.getElementById('app').classList.remove('openchat');setActive(tab);return}
+  if(tab==='search'){
+   document.getElementById('app').classList.remove('openchat');setActive(tab);
+   const input=document.getElementById('search');input?.focus();return;
+  }
+  if(tab==='profile'){
+   setActive(tab);
+   if(typeof openProfile==='function')openProfile();
+   else document.getElementById('sidebarProfileBtn')?.click();
+   return;
+  }
+  if(tab==='feed'){
+   setActive(tab);
+   alert('Раздел «Лента» ещё не подключён к базе публикаций. Существующие чаты и сообщения не затронуты.');
+  }
+ });
+ document.getElementById('backBtn')?.addEventListener('click',()=>setActive('chats'));
 })();
 </script>
 </body></html>
