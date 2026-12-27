@@ -1,0 +1,11 @@
+.app { height: 100vh; height: 100dvh; background: var(--bg-app); color: var(--text-primary); box-shadow: none; border: 0; }
+.sidebar { background: var(--bg-sidebar); border-color: var(--border-subtle); }
+.main { background: var(--bg-app); }
+.chathead { background: var(--bg-elevated); border-color: var(--border-subtle); }
+.messages { background: var(--bg-app); }
+.composerwrap { background: var(--bg-app); }
+.chatlist { scrollbar-width: thin; }
+@media (max-width: 700px) {
+  .app { height: 100vh; height: 100dvh; }
+  .sidebar, .main { min-height: 0; }
+}
