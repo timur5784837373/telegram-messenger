@@ -398,7 +398,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <input type="file" id="fileInput" hidden>
 <div class="modalbg" id="profileModal"><div class="modal profile-modal">
  <div class="profile-banner" id="profileBanner"><span>SNOW GLOBAL</span><button id="chooseBanner" type="button" aria-label="Изменить баннер" title="Изменить баннер">＋</button><button id="closeProfile" type="button" aria-label="Закрыть профиль">×</button></div>
- <div class="profile-identity"><div class="avatar profile-avatar" id="profilePreview">S</div><div class="profile-heading"><h2>Мой профиль</h2><div class="profile-online"><i></i> Личный аккаунт</div></div></div>
+ <div class="profile-identity"><div class="avatar profile-avatar" id="profilePreview">S</div><div class="profile-heading"><h2>Мой профиль</h2><div class="profile-online" id="profilePresence"><i></i><span>В сети</span></div></div></div>
  <div class="profile-section-title">Настройки профиля</div>
  <label class="profile-label" for="profileName">Имя</label><input id="profileName" maxlength="32" placeholder="Как вас называть">
  <label class="profile-label" for="profileUsername">Имя пользователя</label><input id="profileUsername" maxlength="24" placeholder="@username">
@@ -471,7 +471,7 @@ function profileGlyph(){const span=document.createElement('span');span.className
 function renderProfileBanner(){const banner=$('#profileBanner');if(!banner)return;if(profile.banner){banner.classList.add('has-image');banner.style.backgroundImage='url("'+profile.banner+'")'}else{banner.classList.remove('has-image');banner.style.backgroundImage=''} }
 function renderProfilePreview(){let p=$('#profilePreview');p.innerHTML='';if(profile.avatar){let img=document.createElement('img');img.src=profile.avatar;img.alt='Фото профиля';p.append(img)}else p.append(profileGlyph());renderProfileBanner();renderSidebarProfile();}
 function renderSidebarProfile(){const button=$('#sidebarProfileBtn');if(!button)return;button.innerHTML='';if(profile.avatar){const img=document.createElement('img');img.src=profile.avatar;img.alt='Фото профиля';button.append(img)}else{const label=profileGlyph();label.className='profile-button-fallback';button.append(label)}button.title=profile.name?('Профиль: '+profile.name):'Мой профиль';}
-function openProfile(){ $('#profileName').value=profile.name||'';$('#profileUsername').value=profile.username||'';$('#profileBio').value=profile.bio||'';$('#profileStatus').value=profile.status||'';$('#profileShowOnline').checked=profile.showOnline!==false;$('#profileId').textContent=profile.id;renderProfilePreview();$('#profileModal').classList.add('show');}
+function openProfile(){ $('#profileName').value=profile.name||'';$('#profileUsername').value=profile.username||'';$('#profileBio').value=profile.bio||'';$('#profileStatus').value=profile.status||'';$('#profileShowOnline').checked=profile.showOnline!==false;$('#profilePresence').querySelector('span').textContent=profile.showOnline===false?'Не показывать статус':'В сети';$('#profilePresence').querySelector('i').style.background=profile.showOnline===false?'#8293a8':'#55d69a';$('#profileId').textContent=profile.id;renderProfilePreview();$('#profileModal').classList.add('show');}
 $('#profileBtn').onclick=openProfile;
 $('#closeProfile').onclick=()=>$('#profileModal').classList.remove('show');
 $('#profileModal').onclick=e=>{if(e.target.id==='profileModal')$('#profileModal').classList.remove('show')};
@@ -1680,7 +1680,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  document.getElementById('sgFeedText').addEventListener('input',e=>document.getElementById('sgFeedCount').textContent=e.target.value.length+' / 2000');
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function load(){
-  if(!window.sb||!window.sbUser){items.innerHTML='<div class="sg-feed-empty">Войдите в аккаунт, чтобы читать и публиковать записи.</div>';return}
+  if(typeof sb==='undefined'||!sbUser){items.innerHTML='<div class="sg-feed-empty">Войдите в аккаунт, чтобы читать и публиковать записи.</div>';return}
   items.innerHTML='<div class="sg-feed-empty">Загрузка…</div>';
   const {data:posts,error}=await sb.from('feed_posts').select('id,user_id,body,created_at').order('created_at',{ascending:false}).limit(50);
   if(error){items.innerHTML='<div class="sg-feed-empty">Не удалось загрузить ленту. Проверьте SQL-обновление feed_posts.</div>';return}
@@ -1704,7 +1704,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  }
  document.getElementById('sgFeedPublish').onclick=async()=>{
   const text=document.getElementById('sgFeedText').value.trim(),btn=document.getElementById('sgFeedPublish');
-  if(!text)return;if(!window.sbUser){alert('Войдите в аккаунт.');return}
+  if(!text)return;if(!sbUser){alert('Войдите в аккаунт.');return}
   btn.disabled=true;
   const {error}=await sb.from('feed_posts').insert({user_id:sbUser.id,body:text});
   btn.disabled=false;if(error){alert('Не удалось опубликовать: '+error.message);return}
@@ -1712,7 +1712,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  };
  items.addEventListener('click',async e=>{
   const like=e.target.closest('[data-like]'),del=e.target.closest('[data-delete]');
-  if(like){if(!window.sbUser){alert('Войдите в аккаунт.');return}const id=like.dataset.like,activeLike=like.classList.contains('liked');const res=activeLike?await sb.from('feed_post_likes').delete().eq('post_id',id).eq('user_id',sbUser.id):await sb.from('feed_post_likes').insert({post_id:id,user_id:sbUser.id});if(res.error)alert('Ошибка реакции: '+res.error.message);else load()}
+  if(like){if(!sbUser){alert('Войдите в аккаунт.');return}const id=like.dataset.like,activeLike=like.classList.contains('liked');const res=activeLike?await sb.from('feed_post_likes').delete().eq('post_id',id).eq('user_id',sbUser.id):await sb.from('feed_post_likes').insert({post_id:id,user_id:sbUser.id});if(res.error)alert('Ошибка реакции: '+res.error.message);else load()}
   if(del&&confirm('Удалить публикацию?')){const {error}=await sb.from('feed_posts').delete().eq('id',del.dataset.delete);if(error)alert('Не удалось удалить: '+error.message);else load()}
  });
  window.SnowGlobalFeed={open,close,load};
