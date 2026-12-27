@@ -29,3 +29,43 @@ button:disabled { cursor:not-allowed; opacity:.58; }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
 }
+
+
+/* Light mode overrides for legacy dark-only declarations in the original app. */
+body:not(.dark) .chathead { background:#edf3f8!important; border-color:#cbd8e5!important; }
+body:not(.dark) .headname { color:#1b3045!important; }
+body:not(.dark) .status, body:not(.dark) .time, body:not(.dark) .preview { color:#637b91!important; }
+body:not(.dark) .messages { background:radial-gradient(ellipse at 50% 0%,#d4e8f7,transparent 62%),linear-gradient(145deg,#e7eef5,#e2eaf2)!important; }
+body:not(.dark) .day { background:#d5e5f2!important; border-color:#c1d5e6!important; color:#456783!important; }
+body:not(.dark) .msg { background:#f3f7fb!important; border:1px solid #d1dce7!important; color:#20364b!important; box-shadow:0 2px 7px rgb(34 65 94 / 7%)!important; }
+body:not(.dark) .msg.mine { background:#d6eafa!important; border-color:#c2dff2!important; color:#173b57!important; }
+body:not(.dark) .msgtime { color:#71869a!important; }
+body:not(.dark) .composerwrap { background:linear-gradient(180deg,#e7eef5,#e2eaf2)!important; }
+body:not(.dark) .composer { background:#f2f6fa!important; border:1px solid #c8d7e5!important; box-shadow:0 2px 10px rgb(34 65 94 / 8%)!important; }
+body:not(.dark) .composer textarea { color:#1b3045!important; }
+body:not(.dark) .composer textarea::placeholder { color:#788da1!important; }
+body:not(.dark) #profileBtn { background:#dceaf5!important; border-color:#bfd3e4!important; color:#267fb7!important; }
+body:not(.dark) .message-dots { background:#e2edf6!important; border-color:#c6d8e8!important; color:#347eae!important; }
+body:not(.dark) .message-menu { background:#f3f7fb!important; border-color:#cbd9e6!important; box-shadow:0 10px 28px rgb(30 55 80 / 16%)!important; }
+body:not(.dark) .message-menu button { color:#243b50!important; }
+body:not(.dark) .message-menu button:hover { background:#e3edf6!important; }
+body:not(.dark) .modal, body:not(.dark) .profile-modal, body:not(.dark) .sg-settings-card {
+  background:#f1f5f9!important; color:#1b3045!important; border-color:#cbd8e4!important;
+  box-shadow:0 18px 55px rgb(30 55 80 / 20%)!important;
+}
+body:not(.dark) .modal h2, body:not(.dark) .sg-settings-card h2 { color:#1b3045!important; }
+body:not(.dark) .modal input, body:not(.dark) .profile-modal input:not([type=file]), body:not(.dark) .profile-modal textarea,
+body:not(.dark) .sg-setting select, body:not(.dark) .sg-setting input:not([type=checkbox]) {
+  background:#e4edf5!important; border-color:#c5d5e3!important; color:#20364b!important;
+}
+body:not(.dark) .secondary { background:#e1eaf2!important; border-color:#c5d4e1!important; color:#29445c!important; }
+body:not(.dark) .profile-banner { color:#f4f9ff!important; }
+body:not(.dark) .profile-section-title, body:not(.dark) .profile-idrow strong { color:#247fb8!important; }
+body:not(.dark) .profile-idrow { background:#e4edf5!important; border-color:#c5d5e3!important; }
+body:not(.dark) .profile-label, body:not(.dark) .profile-note { color:#60788e!important; }
+body:not(.dark) .profile-avatar { border-color:#f1f5f9!important; }
+body:not(.dark) .sg-setting { border-color:#cbd8e4!important; }
+body:not(.dark) #sgSettingsBtn { background:#dceaf5!important; border-color:#bfd3e4!important; color:#267fb7!important; }
+body:not(.dark) .id-find { background:#278bc7!important; }
+body:not(.dark) .id-result { background:#e4edf5!important; border-color:#c5d5e3!important; color:#20364b!important; }
+body:not(.dark) .sg-quick-card { color:#20364b!important; }
