@@ -1,0 +1,26 @@
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --fs-h1: 32px; --fs-h2: 24px; --fs-body: 16px; --fs-small: 14px; --fs-tiny: 12px;
+  --lh-tight: 1.2; --lh-normal: 1.5; --lh-relaxed: 1.65;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 18px; --radius-full: 999px;
+  --bg-app: #FFFFFF; --bg-sidebar: #F5F5F5; --bg-elevated: #FFFFFF;
+  --bg-message-in: #FFFFFF; --bg-message-out: #E7F3FE;
+  --text-primary: #0F0F0F; --text-secondary: #707579; --border-subtle: #E5E5E5;
+  --accent: #26A5E4; --accent-hover: #1E96D4; --danger: #E53935; --success: #4CAF50;
+  --blue: var(--accent); --bg: var(--bg-app); --panel: var(--bg-elevated);
+  --text: var(--text-primary); --muted: var(--text-secondary); --line: var(--border-subtle);
+  --hover: #F0F2F4; --bubble: var(--bg-message-out); --incoming: var(--bg-message-in);
+  --shadow: 0 1px 3px rgb(15 15 15 / 8%);
+}
+[data-theme="dark"], body.dark {
+  --bg-app: #0F0F0F; --bg-sidebar: #1C1C1E; --bg-elevated: #2C2C2E;
+  --bg-message-in: #2C2C2E; --bg-message-out: #1E4A63;
+  --text-primary: #FFFFFF; --text-secondary: #A0A0A6; --border-subtle: #38383A;
+  --accent-hover: #55B8E9; --hover: #29292C;
+  --bg: var(--bg-app); --panel: var(--bg-elevated); --text: var(--text-primary);
+  --muted: var(--text-secondary); --line: var(--border-subtle);
+  --bubble: var(--bg-message-out); --incoming: var(--bg-message-in);
+  --shadow: 0 1px 3px rgb(0 0 0 / 28%);
+}
