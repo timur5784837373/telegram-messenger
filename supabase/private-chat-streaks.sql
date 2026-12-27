@@ -55,6 +55,9 @@ begin
   v_high := greatest(new.sender_id, new.recipient_id);
   v_peer := case when new.sender_id = v_low then v_high else v_low end;
 
+  -- Serialize activity for this pair/day so simultaneous messages cannot miss each other.
+  perform pg_advisory_xact_lock(hashtextextended(v_low::text || ':' || v_high::text || ':' || v_today::text, 0));
+
   insert into public.private_chat_streak_activity(user_low, user_high, user_id, activity_date)
   values (v_low, v_high, new.sender_id, v_today)
   on conflict do nothing;
