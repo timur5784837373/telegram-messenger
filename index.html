@@ -408,7 +408,6 @@ input,textarea,button{touch-action:manipulation}
 </main></div>
 <nav class="sg-bottom-nav" id="sgBottomNav" aria-label="Основная навигация">
 <button type="button" data-tab="chats" class="active" aria-label="Чаты"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>Чаты</span></button>
-<button type="button" data-tab="global" aria-label="Global"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Global</span></button>
 <button type="button" data-tab="feed" aria-label="Лента"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>Лента</span></button>
 <button type="button" data-tab="search" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Поиск</span></button>
 <button type="button" data-tab="profile" aria-label="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>Профиль</span></button>
@@ -2050,22 +2049,6 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  iconButton('attachBtn',icons.attach,'Прикрепить файл');
  const send=byId('composer')?.querySelector('.send');if(send)send.innerHTML=icons.send;
  const notify=byId('sgNotifyBtn');if(notify)notify.innerHTML=icons.bell;
- const globalShortcut=document.createElement('button');
- globalShortcut.type='button';globalShortcut.id='sgGlobalShortcut';globalShortcut.className='sg-global-shortcut';
- globalShortcut.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Snow Global · Общий чат</span>';
- const filters=document.querySelector('.sidebar .filters');
- if(filters&&!byId('sgGlobalShortcut'))filters.insertAdjacentElement('afterend',globalShortcut);
- const openGlobal=()=>{
-  byId('sgFeedPanel')?.classList.remove('show');
-  byId('app')?.classList.remove('openchat');
-  if(typeof selectChat==='function')selectChat('global');
-  document.querySelectorAll('#sgBottomNav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab==='global'));
- };
- globalShortcut.addEventListener('click',openGlobal);
- byId('sgBottomNav')?.addEventListener('click',e=>{
-  const b=e.target.closest('[data-tab="global"]');if(!b)return;
-  e.preventDefault();e.stopImmediatePropagation();openGlobal();
- },true);
  byId('messages')?.addEventListener('click',e=>{
   if(e.target.closest('#globalLoginInline'))byId('authModal')?.classList.add('show');
  });
