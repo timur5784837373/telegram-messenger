@@ -1667,7 +1667,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
 </style>
 <section id="sgFeedPanel" aria-label="Лента">
  <header class="sg-feed-head"><div><b>Лента</b><small>Публикации Snow Global</small></div><button id="sgFeedClose" aria-label="Закрыть ленту">×</button></header>
- <div class="sg-feed-compose"><textarea id="sgFeedText" maxlength="2000" placeholder="Что нового?"></textarea><div><small id="sgFeedCount">0 / 2000</small><button id="sgFeedPublish" class="primary">Опубликовать</button></div></div>
+ <div class="sg-feed-compose"><textarea id="sgFeedText" maxlength="2000" placeholder="Что нового?"></textarea><div><small id="sgFeedCount">0 / 2000</small><button id="sgFeedPublish" class="primary" type="button">Опубликовать</button></div></div>
  <div id="sgFeedItems"><div class="sg-feed-empty">Загрузка публикаций…</div></div>
 </section>
 
@@ -1833,10 +1833,10 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  const feed={
   open(){ $id('sgFeedPanel').classList.add('show');$id('app').classList.remove('openchat');this.load()},
   close(){ $id('sgFeedPanel').classList.remove('show');document.querySelector('#sgBottomNav [data-tab="chats"]')?.classList.add('active');document.querySelector('#sgBottomNav [data-tab="feed"]')?.classList.remove('active')},
-  async load(){
+  async load(quiet=false){
    const items=$id('sgFeedItems');
    if(!sbUser){items.innerHTML='<div class="sg-feed-empty">Войдите в аккаунт, чтобы читать и публиковать записи.</div>';return}
-   items.innerHTML='<div class="sg-feed-empty">Загрузка…</div>';
+   if(!quiet)items.innerHTML='<div class="sg-feed-empty">Загрузка…</div>';
    const {data:posts,error}=await sb.from('feed_posts').select('id,user_id,body,image_url,created_at').order('created_at',{ascending:false}).limit(50);
    if(error){items.innerHTML='<div class="sg-feed-empty">Ошибка загрузки: '+esc(error.message)+'</div>';return}
    if(!posts?.length){items.innerHTML='<div class="sg-feed-empty">Пока нет публикаций. Поделитесь первой фотографией или записью.</div>';return}
@@ -1877,21 +1877,42 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
    }
    const {error}=await sb.from('feed_posts').insert({user_id:sbUser.id,body,image_url});
    if(error)throw error;
-   $id('sgFeedText').value='';$id('sgFeedCount').textContent='0 / 2000';$id('sgFeedImageInput').value='';$id('sgFeedImagePreview').innerHTML='';await feed.load();
+   $id('sgFeedText').value='';$id('sgFeedCount').textContent='0 / 2000';$id('sgFeedImageInput').value='';$id('sgFeedImagePreview').innerHTML='';await feed.load(true);
   }catch(e){alert('Не удалось опубликовать: '+e.message)}
   finally{btn.disabled=false;btn.textContent='Опубликовать'}
  };
  $id('sgFeedItems').addEventListener('click',async e=>{
   const like=e.target.closest('[data-like]'),del=e.target.closest('[data-delete]'),share=e.target.closest('[data-share]');
-  if(like){const id=like.dataset.like,active=like.classList.contains('liked'),res=active?await sb.from('feed_post_likes').delete().eq('post_id',id).eq('user_id',sbUser.id):await sb.from('feed_post_likes').insert({post_id:id,user_id:sbUser.id});if(res.error)alert(res.error.message);else feed.load()}
-  if(del&&confirm('Удалить публикацию?')){const {error}=await sb.from('feed_posts').delete().eq('id',del.dataset.delete);if(error)alert(error.message);else feed.load()}
+  if(like){
+   if(!sbUser)return;
+   like.disabled=true;
+   const id=like.dataset.like,active=like.classList.contains('liked');
+   const res=active?await sb.from('feed_post_likes').delete().eq('post_id',id).eq('user_id',sbUser.id):await sb.from('feed_post_likes').insert({post_id:id,user_id:sbUser.id});
+   like.disabled=false;
+   if(res.error)alert(res.error.message);
+   else{
+    const countNode=like;const match=countNode.textContent.match(/(\d+)/);const count=match?Number(match[1]):0;
+    countNode.classList.toggle('liked',!active);countNode.textContent='♥ '+Math.max(0,count+(active?-1:1));
+   }
+  }
+  if(del&&confirm('Удалить публикацию?')){
+   const {error}=await sb.from('feed_posts').delete().eq('id',del.dataset.delete);
+   if(error)alert(error.message);else del.closest('.sg-feed-post')?.remove();
+  }
   if(share){const id=share.dataset.share,url=location.href.split('#')[0]+'#post-'+id;try{if(navigator.share)await navigator.share({title:'Snow Global',text:'Посмотри публикацию в Snow Global',url});else{await navigator.clipboard.writeText(url);alert('Ссылка скопирована')}}catch{}}
  });
  $id('sgFeedItems').addEventListener('submit',async e=>{
   const form=e.target.closest('[data-comment]');if(!form)return;e.preventDefault();
   const input=form.querySelector('input'),body=input.value.trim();if(!body)return;
   const {error}=await sb.from('feed_post_comments').insert({post_id:Number(form.dataset.comment),user_id:sbUser.id,body});
-  if(error)alert('Комментарий не отправлен: '+error.message);else feed.load();
+  if(error)alert('Комментарий не отправлен: '+error.message);
+  else{
+   const commentsBox=form.parentElement;
+   const row=document.createElement('div');row.className='sg-feed-comment';
+   const author=document.createElement('b');author.textContent=profile?.name||'Вы';
+   row.append(author,document.createTextNode(body));
+   commentsBox.insertBefore(row,form);input.value='';
+  }
  });
 })();
 </script>
