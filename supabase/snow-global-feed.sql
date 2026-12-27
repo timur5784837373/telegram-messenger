@@ -26,6 +26,11 @@ create policy "sg users delete own feed comments" on public.feed_post_comments
  for delete to authenticated using (auth.uid() = user_id);
 
 -- Existing user_profiles table is extended; existing columns are preserved.
+alter table public.user_profiles add column if not exists public_id text;
+alter table public.user_profiles add column if not exists bio text not null default '';
+alter table public.user_profiles add column if not exists banner_url text;
+create unique index if not exists user_profiles_public_id_unique
+ on public.user_profiles (public_id) where public_id is not null and public_id <> '';
 alter table public.user_profiles add column if not exists username text;
 alter table public.user_profiles add column if not exists status text not null default '';
 alter table public.user_profiles add column if not exists show_online boolean not null default true;
