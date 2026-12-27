@@ -368,6 +368,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  .app.openchat .messages{padding-bottom:18px}
 }
 </style>
+<style id="sg-telegram-profile-v2">
+.profile-modal{padding:0 20px 20px}.profile-modal .profile-banner{height:126px}
+.sg-profile-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 12px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--hover)}
+.sg-profile-switch b{display:block;font-size:13px}.sg-profile-switch small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.sg-profile-switch input{width:20px;height:20px;accent-color:#4b9cff;flex:none}
+.profile-modal .profile-actions{display:grid;grid-template-columns:1fr 1fr}.profile-modal #saveProfile{grid-column:1/-1}
+@media(max-width:420px){.profile-modal{padding-left:16px;padding-right:16px}.profile-modal .profile-actions{display:grid;grid-template-columns:1fr 1fr}.profile-modal #saveProfile{grid-column:1/-1}}
+</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
@@ -391,9 +399,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <div class="modalbg" id="profileModal"><div class="modal profile-modal">
  <div class="profile-banner" id="profileBanner"><span>SNOW GLOBAL</span><button id="chooseBanner" type="button" aria-label="Изменить баннер" title="Изменить баннер">＋</button><button id="closeProfile" type="button" aria-label="Закрыть профиль">×</button></div>
  <div class="profile-identity"><div class="avatar profile-avatar" id="profilePreview">S</div><div class="profile-heading"><h2>Мой профиль</h2><div class="profile-online"><i></i> Личный аккаунт</div></div></div>
- <div class="profile-section-title">Информация</div>
- <label class="profile-label" for="profileName">Имя пользователя</label><input id="profileName" maxlength="32" placeholder="Как вас называть">
- <label class="profile-label" for="profileBio">О себе</label><textarea id="profileBio" maxlength="160" placeholder="Добавьте короткое описание..." rows="3"></textarea>
+ <div class="profile-section-title">Настройки профиля</div>
+ <label class="profile-label" for="profileName">Имя</label><input id="profileName" maxlength="32" placeholder="Как вас называть">
+ <label class="profile-label" for="profileUsername">Имя пользователя</label><input id="profileUsername" maxlength="24" placeholder="@username">
+ <label class="profile-label" for="profileBio">О себе</label><textarea id="profileBio" maxlength="160" placeholder="Добавьте описание..." rows="3"></textarea>
+ <label class="profile-label" for="profileStatus">Статус</label><input id="profileStatus" maxlength="40" placeholder="Например: На связи ❄">
+ <label class="sg-profile-switch"><span><b>Показывать статус «в сети»</b><small>Другие смогут видеть, когда вы активны</small></span><input id="profileShowOnline" type="checkbox"></label>
  <div class="profile-idrow"><div><div class="muted">Ваш уникальный ID</div><strong id="profileId">SG-000000</strong></div><button class="secondary" id="copyProfileId" type="button">Копировать ID</button></div>
  <input type="file" id="avatarUpload" accept="image/*" hidden><input type="file" id="bannerUpload" accept="image/*" hidden>
  <div class="profile-actions"><button id="chooseAvatar" class="secondary" type="button">Изменить фото</button><button id="chooseBannerBottom" class="secondary" type="button">Изменить баннер</button><button class="primary" id="saveProfile" type="button">Сохранить изменения</button></div>
@@ -460,7 +471,7 @@ function profileGlyph(){const span=document.createElement('span');span.className
 function renderProfileBanner(){const banner=$('#profileBanner');if(!banner)return;if(profile.banner){banner.classList.add('has-image');banner.style.backgroundImage='url("'+profile.banner+'")'}else{banner.classList.remove('has-image');banner.style.backgroundImage=''} }
 function renderProfilePreview(){let p=$('#profilePreview');p.innerHTML='';if(profile.avatar){let img=document.createElement('img');img.src=profile.avatar;img.alt='Фото профиля';p.append(img)}else p.append(profileGlyph());renderProfileBanner();renderSidebarProfile();}
 function renderSidebarProfile(){const button=$('#sidebarProfileBtn');if(!button)return;button.innerHTML='';if(profile.avatar){const img=document.createElement('img');img.src=profile.avatar;img.alt='Фото профиля';button.append(img)}else{const label=profileGlyph();label.className='profile-button-fallback';button.append(label)}button.title=profile.name?('Профиль: '+profile.name):'Мой профиль';}
-function openProfile(){ $('#profileName').value=profile.name||'';$('#profileBio').value=profile.bio||'';$('#profileId').textContent=profile.id;renderProfilePreview();$('#profileModal').classList.add('show');}
+function openProfile(){ $('#profileName').value=profile.name||'';$('#profileUsername').value=profile.username||'';$('#profileBio').value=profile.bio||'';$('#profileStatus').value=profile.status||'';$('#profileShowOnline').checked=profile.showOnline!==false;$('#profileId').textContent=profile.id;renderProfilePreview();$('#profileModal').classList.add('show');}
 $('#profileBtn').onclick=openProfile;
 $('#closeProfile').onclick=()=>$('#profileModal').classList.remove('show');
 $('#profileModal').onclick=e=>{if(e.target.id==='profileModal')$('#profileModal').classList.remove('show')};
@@ -470,7 +481,7 @@ $('#avatarUpload').onchange=async()=>{const file=$('#avatarUpload').files[0];if(
 const openBannerPicker=()=>$('#bannerUpload').click();
 $('#chooseBanner').onclick=openBannerPicker;$('#chooseBannerBottom').onclick=openBannerPicker;
 $('#bannerUpload').onchange=async()=>{const file=$('#bannerUpload').files[0];if(!file)return;try{profile.banner=await resizeProfileImage(file,1200,400,.8);renderProfileBanner()}catch(e){alert(e.message||'Не удалось обработать баннер.')}$('#bannerUpload').value=''};
-$('#saveProfile').onclick=()=>{let name=$('#profileName').value.trim();if(!name){alert('Введите имя.');return}profile.name=name;profile.bio=$('#profileBio').value.trim();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));renderSidebarProfile();$('#profileModal').classList.remove('show');};
+$('#saveProfile').onclick=()=>{let name=$('#profileName').value.trim(),username=$('#profileUsername').value.trim().replace(/^@/,'').toLowerCase();if(!name){alert('Введите имя.');return}if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){alert('Username: от 3 до 24 символов, латинские буквы, цифры и _.');return}profile.name=name;profile.username=username;profile.bio=$('#profileBio').value.trim();profile.status=$('#profileStatus').value.trim();profile.showOnline=$('#profileShowOnline').checked;localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));renderSidebarProfile();$('#profileModal').classList.remove('show');};
 if(!profile.id){profile.id=makeProfileId();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}
 $('#copyProfileId').onclick=()=>{let id=profile.id;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(id).then(()=>alert('ID скопирован: '+id)).catch(()=>alert('Ваш ID: '+id));else alert('Ваш ID: '+id)};
 
