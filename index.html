@@ -344,6 +344,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 }
 </style>
 
+<style id="snow-global-no-flicker-fix">
+/* Keep the current conversation visible while messages refresh in the background. */
+#messages{overscroll-behavior:contain}
+#messages>.empty{min-height:100%;display:grid;place-items:center}
+</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
@@ -541,7 +546,6 @@ async function loadGlobalMessages(){
     return;
   }
   $('#messageInput').disabled=false;
-  box.innerHTML='<div class="empty">Загрузка общего чата…</div>';
   let timer;
   try{
     const result=await Promise.race([
@@ -725,7 +729,7 @@ sb.auth.getSession().then(({data,error})=>{
  window.sgRefreshGroups=loadRemoteGroups;
  async function loadGroupMessages(groupId){
    if(active!=='grp-'+groupId)return;
-   const box=$id('messages');box.innerHTML='<div class="empty">Загрузка группы…</div>';
+   const box=$id('messages');
    const {data:rows,error}=await sb.from('group_messages').select('id,user_id,body,created_at').eq('group_id',groupId).order('created_at',{ascending:true}).limit(150);
    if(error){box.innerHTML='<div class="empty">Ошибка загрузки: '+escapeHtml(error.message)+'</div>';return}
    const userIds=[...new Set((rows||[]).map(x=>x.user_id))];
@@ -1089,7 +1093,7 @@ sb.auth.getSession().then(({data,error})=>{
  window.openDirectChat=openDirectChat;
  async function loadPrivateMessages(peerId){
    if(!sbUser||active!==dmName(peerId))return;
-   const box=$('#messages');box.innerHTML='<div class="empty">Загрузка переписки…</div>';
+   const box=$('#messages');
    const {data,error}=await sb.from('private_messages').select('id,sender_id,recipient_id,body,created_at').or('sender_id.eq.'+sbUser.id+',recipient_id.eq.'+sbUser.id).order('created_at',{ascending:true}).limit(300);
    if(error){box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+escapeHtml(error.message)+'</div>';return}
    const rows=(data||[]).filter(m=>(m.sender_id===sbUser.id&&m.recipient_id===peerId)||(m.sender_id===peerId&&m.recipient_id===sbUser.id));
