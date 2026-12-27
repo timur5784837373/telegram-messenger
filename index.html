@@ -585,7 +585,7 @@ async function loadGlobalMessages(){
   if(active!=='global')return;
   const requestId=++globalLoadSequence;
   if(!sbUser){
-    box.innerHTML='<div class="empty">Чтобы читать и отправлять сообщения общего чата, войдите или зарегистрируйтесь через кнопку ⇥ сверху.</div>';
+    box.innerHTML='<div class="empty sg-global-login-card"><div class="sg-global-login-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div><strong>Snow Global</strong><span>Войдите в аккаунт, чтобы читать и отправлять сообщения общего чата.</span><button class="primary" type="button" id="globalLoginInline">Войти или зарегистрироваться</button></div>';
     $('#messageInput').disabled=true;
     return;
   }
@@ -1943,4 +1943,145 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  .app.openchat ~ #sgBottomNav{display:none!important}
 }
 </style>
+
+<style id="sg-telegram-profile-global-icons-v3">
+/* Header: seven explicit columns for all controls; no collisions on narrow phones. */
+@media(min-width:701px){
+ .sidebar .top{display:grid!important;grid-template-columns:34px 34px minmax(72px,1fr) 34px auto 34px 34px!important;gap:7px!important;padding:0 10px!important}
+ .sidebar .top>.iconbtn{width:34px!important;height:36px!important;min-width:34px!important;padding:0!important}
+ .sidebar .top>.brand{min-width:0!important;width:auto!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px!important}
+ .sidebar .top>#sgNotifyBtn{width:34px!important;height:34px!important;min-width:34px!important}
+ .sidebar .top>#authBtn{justify-self:end;max-width:86px;min-width:48px!important;padding:0 8px!important;font-size:11px!important}
+ .sidebar .top>#sidebarProfileBtn{width:34px!important;height:34px!important;min-width:34px!important}
+ .sidebar .top>#newBtn{width:34px!important;height:36px!important;min-width:34px!important}
+}
+@media(max-width:700px){
+ .sidebar .top{display:grid!important;grid-template-columns:31px 31px minmax(48px,1fr) 30px auto 31px 31px!important;gap:3px!important;padding:0 5px!important;height:60px!important}
+ .sidebar .top>.iconbtn{width:31px!important;height:34px!important;min-width:31px!important;padding:0!important}
+ .sidebar .top>.brand{min-width:0!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;letter-spacing:-.2px!important}
+ .sidebar .top>#sgNotifyBtn{width:30px!important;height:32px!important;min-width:30px!important}
+ .sidebar .top>#authBtn{height:29px!important;min-width:45px!important;max-width:78px;padding:0 6px!important;font-size:10px!important}
+ .sidebar .top>#sidebarProfileBtn{width:31px!important;height:31px!important;min-width:31px!important}
+ .sidebar .top>#newBtn{width:31px!important;height:34px!important;min-width:31px!important}
+}
+.sg-global-shortcut{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);min-height:43px;margin:0 12px 9px;padding:8px 12px;border:1px solid #315477;border-radius:11px;background:linear-gradient(100deg,#173552,#142a42);color:#d9edff;text-align:left;font-size:13px;font-weight:700}
+.sg-global-shortcut svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sg-global-shortcut:active{transform:scale(.99)}
+.sg-bottom-nav button[data-tab="global"]{color:#8298b4}
+.sg-bottom-nav button[data-tab="global"].active{color:#69b5ff}
+.sg-global-login-card{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:12px;max-width:440px;margin:auto;padding:28px!important;color:#a9bdd5!important}
+.sg-global-login-card strong{font-size:20px;color:#edf4ff}
+.sg-global-login-card span{max-width:330px;line-height:1.55}
+.sg-global-login-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#183653;border:1px solid #37628a;color:#82c4ff}
+.sg-global-login-icon svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sg-global-login-card button{margin-top:5px;min-height:42px}
+#profileModal{z-index:10040!important}
+#profileModal .profile-modal{
+ width:min(560px,calc(100vw - 32px))!important;max-height:min(92dvh,820px)!important;
+ padding:0 22px 24px!important;border-radius:22px!important;overflow-y:auto!important;
+ background:#111f32!important;color:#eaf2ff!important;border:1px solid #2a415e!important;
+ box-shadow:0 24px 80px #000b!important
+}
+#profileModal .profile-banner{height:154px!important;margin:0 -22px!important;padding:16px 18px!important}
+#profileModal .profile-identity{align-items:flex-end!important;gap:16px!important;margin-top:-42px!important;margin-bottom:22px!important}
+#profileModal .profile-avatar{width:96px!important;height:96px!important;min-width:96px!important;border-width:4px!important;border-color:#111f32!important}
+#profileModal .profile-heading h2{font-size:22px!important;letter-spacing:-.35px}
+#profileModal .profile-online{font-size:12px}
+#profileModal .profile-section-title{margin:17px 0 12px!important;padding-top:15px;border-top:1px solid #ffffff12;color:#83c2ff!important}
+#profileModal .profile-label{font-size:12px;font-weight:650}
+#profileModal .profile-idrow{margin-top:12px;padding:14px!important;border-radius:13px!important}
+#profileModal .profile-actions{gap:9px!important;margin-top:16px!important}
+#profileModal .profile-actions button{min-height:44px!important}
+#profileModal .profile-note{font-size:11px;line-height:1.55}
+@media(max-width:700px){
+ #profileModal{padding:0!important;place-items:stretch!important}
+ #profileModal .profile-modal{width:100%!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;padding:0 18px max(24px,env(safe-area-inset-bottom))!important}
+ #profileModal .profile-banner{height:170px!important;margin:0 -18px!important}
+ #profileModal .profile-identity{margin-top:-45px!important}
+ #profileModal .profile-avatar{width:100px!important;height:100px!important;min-width:100px!important}
+ #profileModal .profile-actions{display:grid!important;grid-template-columns:1fr 1fr!important}
+ #profileModal .profile-actions #saveProfile{grid-column:1/-1}
+}
+.sg-ui-icon{width:19px;height:19px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#menuBtn,#sgSettingsBtn,#newBtn,#attachBtn,.send,#sgNotifyBtn{display:grid;place-items:center}
+#newBtn svg{width:19px;height:19px}
+#attachBtn svg{width:20px;height:20px}
+.send svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.sg-global-shortcut{transition:none!important}}
+</style>
+<script id="sg-global-profile-ui-v3">
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const icons={
+  menu:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  settings:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg>',
+  plus:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  attach:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><path d="m8 12.5 7.2-7.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9-9"/></svg>',
+  send:'<svg viewBox="0 0 24 24"><path d="m4 4 17 8-17 8 3-8-3-8Z"/><path d="M7 12h14"/></svg>',
+  bell:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
+  info:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+ };
+ const iconButton=(id,html,label)=>{
+  const el=byId(id);if(!el)return;
+  el.innerHTML=html;el.setAttribute('aria-label',label);el.title=label;
+ };
+ iconButton('menuBtn',icons.menu,'Меню');
+ iconButton('sgSettingsBtn',icons.settings,'Настройки');
+ iconButton('newBtn',icons.plus,'Новый чат');
+ iconButton('attachBtn',icons.attach,'Прикрепить файл');
+ const send=byId('composer')?.querySelector('.send');if(send)send.innerHTML=icons.send;
+ const notify=byId('sgNotifyBtn');if(notify)notify.innerHTML=icons.bell;
+ const globalShortcut=document.createElement('button');
+ globalShortcut.type='button';globalShortcut.id='sgGlobalShortcut';globalShortcut.className='sg-global-shortcut';
+ globalShortcut.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Snow Global · Общий чат</span>';
+ const filters=document.querySelector('.sidebar .filters');
+ if(filters&&!byId('sgGlobalShortcut'))filters.insertAdjacentElement('afterend',globalShortcut);
+ const openGlobal=()=>{
+  byId('sgFeedPanel')?.classList.remove('show');
+  byId('app')?.classList.remove('openchat');
+  if(typeof selectChat==='function')selectChat('global');
+  document.querySelectorAll('#sgBottomNav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab==='global'));
+ };
+ globalShortcut.addEventListener('click',openGlobal);
+ byId('sgBottomNav')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tab="global"]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();openGlobal();
+ },true);
+ byId('messages')?.addEventListener('click',e=>{
+  if(e.target.closest('#globalLoginInline'))byId('authModal')?.classList.add('show');
+ });
+ // Replace changing context glyphs without touching user messages or profile content.
+ const context=byId('profileBtn');
+ if(context){
+  const paintContext=()=>{
+   if(context.querySelector('svg'))return;
+   const value=(context.textContent||'').trim();
+   if(value==='⚙'){context.innerHTML=icons.settings;context.setAttribute('aria-label','Настройки группы')}
+   else if(value==='ⓘ'){context.innerHTML=icons.info;context.setAttribute('aria-label','Информация')}
+  };
+  new MutationObserver(paintContext).observe(context,{childList:true,characterData:true,subtree:true});
+  paintContext();
+ }
+ // Replace quick-menu emoji labels with matching SVGs after that menu is created.
+ const quickIcons={
+  profile:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>',
+  friends:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19M16 5.3a3 3 0 0 1 0 5.8M17 13.4a4.3 4.3 0 0 1 3.5 4.3V19"/></svg>',
+  groups:'<svg class="sg-ui-icon" viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 3V5Z"/><path d="M8 9h8M8 13h5"/></svg>',
+  settings:icons.settings,
+  global:icons.info
+ };
+ const replaceQuick=()=>{
+  document.querySelectorAll('#sgQuickMenu [data-action]').forEach(btn=>{
+   if(btn.dataset.svgReady)return;
+   const action=btn.dataset.action;const label=btn.textContent.replace(/^[^ ]+\s*/,'').trim();
+   btn.innerHTML=quickIcons[action]+'<span>'+label+'</span>';btn.dataset.svgReady='1';
+   btn.style.display='flex';btn.style.alignItems='center';btn.style.gap='11px';
+  });
+ };
+ new MutationObserver(replaceQuick).observe(document.body,{childList:true,subtree:true});
+ // Keep the profile button opening the real synced Telegram-style profile editor.
+ byId('sidebarProfileBtn')?.addEventListener('click',()=>{if(typeof openProfile==='function')openProfile()});
+})();
+</script>
+
 </body></html>
