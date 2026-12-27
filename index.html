@@ -408,7 +408,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  <div class="profile-idrow"><div><div class="muted">Ваш уникальный ID</div><strong id="profileId">SG-000000</strong></div><button class="secondary" id="copyProfileId" type="button">Копировать ID</button></div>
  <input type="file" id="avatarUpload" accept="image/*" hidden><input type="file" id="bannerUpload" accept="image/*" hidden>
  <div class="profile-actions"><button id="chooseAvatar" class="secondary" type="button">Изменить фото</button><button id="chooseBannerBottom" class="secondary" type="button">Изменить баннер</button><button class="primary" id="saveProfile" type="button">Сохранить изменения</button></div>
- <div class="profile-note">Изменения профиля сохраняются на этом устройстве. Глобальная синхронизация профилей пока не подключена.</div>
+ <div class="profile-note">Профиль синхронизируется с аккаунтом и доступен на других устройствах.</div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1168,7 +1168,7 @@ sb.auth.getSession().then(({data,error})=>{
 <script>
 /* Snow Global: always check the published page instead of relying on an old WebView cache. */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=20261227-2', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('./sw.js?v=20261227-3', { updateViaCache: 'none' })
     .then(registration => registration.update())
     .catch(error => console.warn('Обновление приложения недоступно:', error));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
