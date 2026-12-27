@@ -1647,12 +1647,88 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
    else document.getElementById('sidebarProfileBtn')?.click();
    return;
   }
-  if(tab==='feed'){
-   setActive(tab);
-   alert('Раздел «Лента» ещё не подключён к базе публикаций. Существующие чаты и сообщения не затронуты.');
-  }
+  if(tab==='feed'){setActive(tab);window.SnowGlobalFeed?.open();}
  });
  document.getElementById('backBtn')?.addEventListener('click',()=>setActive('chats'));
+})();
+</script>
+<style id="sg-feed-style">
+#sgFeedPanel{display:none;position:fixed;z-index:25;inset:0 0 0 0;overflow:auto;background:#091525;color:#edf4ff;padding:22px max(16px,calc((100vw - 680px)/2)) 90px}
+#sgFeedPanel.show{display:block}.sg-feed-head{display:flex;align-items:center;justify-content:space-between;margin:0 auto 18px;max-width:640px}
+.sg-feed-head b{font-size:23px}.sg-feed-head small{display:block;color:#91a5ba;font-size:12px}.sg-feed-head button{width:38px;height:38px;border-radius:12px;background:#1a2e47;font-size:25px}
+.sg-feed-compose,.sg-feed-post{max-width:640px;margin:0 auto 14px;padding:15px;border-radius:16px;background:#12243a;border:1px solid #ffffff12;box-shadow:0 8px 26px #0002}
+.sg-feed-compose textarea{width:100%;min-height:84px;resize:vertical;border:0;outline:0;background:transparent;color:#fff;font:inherit}
+.sg-feed-compose>div{display:flex;justify-content:space-between;align-items:center;gap:12px}.sg-feed-compose small,.sg-feed-meta{color:#8fa3bd;font-size:12px}
+.sg-feed-post-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.sg-feed-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#4b9cff,#24527e);overflow:hidden;font-weight:700}.sg-feed-avatar img{width:100%;height:100%;object-fit:cover}
+.sg-feed-author{font-size:14px;font-weight:700}.sg-feed-date{font-size:11px;color:#8fa3bd}.sg-feed-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.sg-feed-actions{display:flex;gap:10px;margin-top:13px;padding-top:10px;border-top:1px solid #ffffff12}.sg-feed-actions button{color:#9fcaff;padding:7px 10px;border-radius:9px;background:#ffffff08}.sg-feed-actions button.liked{color:#ff8296;background:#ff829615}.sg-feed-empty{text-align:center;padding:35px 12px;color:#91a5ba}
+.sg-emoji-wrap{position:relative}.sg-emoji-pop{display:none;position:absolute;z-index:40;bottom:52px;left:0;width:min(290px,82vw);padding:10px;border:1px solid #344a63;border-radius:14px;background:#12243a;box-shadow:0 12px 35px #0008;grid-template-columns:repeat(7,1fr);gap:3px}.sg-emoji-pop.show{display:grid}.sg-emoji-pop button{padding:7px 2px;border-radius:8px;font-size:21px}.sg-emoji-pop button:hover{background:#ffffff16}
+.voice-record{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;color:#a9d6ff;background:#1d3854}.voice-record svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.voice-record.recording{background:#a93449;color:white}
+@media(max-width:700px){#sgFeedPanel{bottom:66px;padding-top:16px}.sg-feed-compose,.sg-feed-post{border-radius:13px}.sg-feed-head b{font-size:21px}}
+</style>
+<section id="sgFeedPanel" aria-label="Лента">
+ <header class="sg-feed-head"><div><b>Лента</b><small>Публикации Snow Global</small></div><button id="sgFeedClose" aria-label="Закрыть ленту">×</button></header>
+ <div class="sg-feed-compose"><textarea id="sgFeedText" maxlength="2000" placeholder="Что нового?"></textarea><div><small id="sgFeedCount">0 / 2000</small><button id="sgFeedPublish" class="primary">Опубликовать</button></div></div>
+ <div id="sgFeedItems"><div class="sg-feed-empty">Загрузка публикаций…</div></div>
+</section>
+
+<script id="sg-feed-emoji-runtime">
+(()=>{
+ const panel=document.getElementById('sgFeedPanel'),items=document.getElementById('sgFeedItems');
+ const open=()=>{panel.classList.add('show');document.getElementById('app').classList.remove('openchat');load()};
+ const close=()=>{panel.classList.remove('show');document.querySelector('#sgBottomNav [data-tab="chats"]')?.classList.add('active');document.querySelector('#sgBottomNav [data-tab="feed"]')?.classList.remove('active')};
+ document.getElementById('sgFeedClose').onclick=close;
+ document.getElementById('sgFeedText').addEventListener('input',e=>document.getElementById('sgFeedCount').textContent=e.target.value.length+' / 2000');
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function load(){
+  if(!window.sb||!window.sbUser){items.innerHTML='<div class="sg-feed-empty">Войдите в аккаунт, чтобы читать и публиковать записи.</div>';return}
+  items.innerHTML='<div class="sg-feed-empty">Загрузка…</div>';
+  const {data:posts,error}=await sb.from('feed_posts').select('id,user_id,body,created_at').order('created_at',{ascending:false}).limit(50);
+  if(error){items.innerHTML='<div class="sg-feed-empty">Не удалось загрузить ленту. Проверьте SQL-обновление feed_posts.</div>';return}
+  if(!posts?.length){items.innerHTML='<div class="sg-feed-empty">Пока нет публикаций. Создайте первую запись.</div>';return}
+  const ids=[...new Set(posts.map(p=>p.user_id))];
+  const [profiles,likes]=await Promise.all([
+   sb.from('user_profiles').select('id,display_name,avatar_url').in('id',ids),
+   sb.from('feed_post_likes').select('post_id,user_id').in('post_id',posts.map(p=>p.id))
+  ]);
+  const people=profiles.data||[],liked=likes.data||[];
+  items.innerHTML='';
+  posts.forEach(p=>{
+   const person=people.find(x=>String(x.id)===String(p.user_id))||{};
+   const mine=String(p.user_id)===String(sbUser.id),myLike=liked.some(x=>String(x.post_id)===String(p.id)&&String(x.user_id)===String(sbUser.id));
+   const count=liked.filter(x=>String(x.post_id)===String(p.id)).length;
+   const el=document.createElement('article');el.className='sg-feed-post';
+   const avatar=person.avatar_url?'<img src="'+esc(person.avatar_url)+'" alt="">':esc((person.display_name||'П').slice(0,1).toUpperCase());
+   el.innerHTML='<div class="sg-feed-post-head"><div class="sg-feed-avatar">'+avatar+'</div><div><div class="sg-feed-author">'+esc(person.display_name||'Пользователь')+'</div><div class="sg-feed-date">'+new Date(p.created_at).toLocaleString('ru-RU')+'</div></div></div><div class="sg-feed-body">'+esc(p.body)+'</div><div class="sg-feed-actions"><button class="'+(myLike?'liked':'')+'" data-like="'+p.id+'">♥ '+count+'</button>'+(mine?'<button data-delete="'+p.id+'">Удалить</button>':'')+'</div>';
+   items.append(el);
+  });
+ }
+ document.getElementById('sgFeedPublish').onclick=async()=>{
+  const text=document.getElementById('sgFeedText').value.trim(),btn=document.getElementById('sgFeedPublish');
+  if(!text)return;if(!window.sbUser){alert('Войдите в аккаунт.');return}
+  btn.disabled=true;
+  const {error}=await sb.from('feed_posts').insert({user_id:sbUser.id,body:text});
+  btn.disabled=false;if(error){alert('Не удалось опубликовать: '+error.message);return}
+  document.getElementById('sgFeedText').value='';document.getElementById('sgFeedCount').textContent='0 / 2000';load();
+ };
+ items.addEventListener('click',async e=>{
+  const like=e.target.closest('[data-like]'),del=e.target.closest('[data-delete]');
+  if(like){if(!window.sbUser){alert('Войдите в аккаунт.');return}const id=like.dataset.like,activeLike=like.classList.contains('liked');const res=activeLike?await sb.from('feed_post_likes').delete().eq('post_id',id).eq('user_id',sbUser.id):await sb.from('feed_post_likes').insert({post_id:id,user_id:sbUser.id});if(res.error)alert('Ошибка реакции: '+res.error.message);else load()}
+  if(del&&confirm('Удалить публикацию?')){const {error}=await sb.from('feed_posts').delete().eq('id',del.dataset.delete);if(error)alert('Не удалось удалить: '+error.message);else load()}
+ });
+ window.SnowGlobalFeed={open,close,load};
+ // Emoji picker: insert selected symbol at cursor in the message field.
+ const composer=document.getElementById('composer'),input=document.getElementById('messageInput');
+ if(composer&&input){
+  const wrap=document.createElement('div');wrap.className='sg-emoji-wrap';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='iconbtn';trigger.setAttribute('aria-label','Эмодзи');trigger.title='Эмодзи';trigger.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.3 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>';
+  const pop=document.createElement('div');pop.className='sg-emoji-pop';
+  '😀 😃 😄 😁 😆 😅 😂 🙂 😉 😊 😍 🥰 😎 🤔 😴 😭 😡 👍 👎 ❤️ 🧡 💛 💚 💙 💜 🔥 🎉 ❄️ ⭐ 👀 🙏 💯'.split(' ').forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.onclick=()=>{const a=input.selectionStart??input.value.length,z=input.selectionEnd??a;input.value=input.value.slice(0,a)+emoji+input.value.slice(z);input.focus();input.setSelectionRange(a+emoji.length,a+emoji.length);input.dispatchEvent(new Event('input',{bubbles:true}));pop.classList.remove('show')};pop.append(b)});
+  trigger.onclick=()=>pop.classList.toggle('show');wrap.append(trigger,pop);composer.insertBefore(wrap,document.getElementById('attachBtn'));
+  document.addEventListener('click',e=>{if(!wrap.contains(e.target))pop.classList.remove('show')});
+ }
+ // Use matching inline SVG for the already implemented recorder control.
+ const voice=document.getElementById('voiceRecordBtn');
+ if(voice){const mic='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>',stop='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';const update=()=>{voice.innerHTML=voice.classList.contains('recording')?stop:mic};update();new MutationObserver(update).observe(voice,{attributes:true,attributeFilter:['class']});}
 })();
 </script>
 </body></html>
