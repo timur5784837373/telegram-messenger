@@ -38,11 +38,12 @@ async function sgOpenStreakStats(peerId){
  const row=sgStreakCache.get(String(peerId));
  const count=sgStreakCurrent(peerId),best=Number(row?.best_streak||0);
  let modal=document.getElementById('sgStreakModal');
- if(!modal){modal=document.createElement('div');modal.id='sgStreakModal';modal.className='sg-streak-modal';modal.innerHTML='<section class="sg-streak-card" role="dialog" aria-modal="true" aria-labelledby="sgStreakTitle"><button class="sg-streak-close" type="button" aria-label="Закрыть">×</button><div class="sg-streak-flame">🔥</div><h2 id="sgStreakTitle">Серия переписки</h2><div class="sg-streak-current" id="sgStreakCurrent">0</div><div class="sg-streak-caption">дней подряд</div><div class="sg-streak-best" id="sgStreakBest">Лучшая серия: 0 дней</div><p id="sgStreakHint"></p></section>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.sg-streak-close'))modal.classList.remove('show')})}
+ if(!modal){modal=document.createElement('div');modal.id='sgStreakModal';modal.className='sg-streak-modal';modal.innerHTML='<section class="sg-streak-card" role="dialog" aria-modal="true" aria-labelledby="sgStreakTitle"><button class="sg-streak-close" type="button" aria-label="Закрыть">×</button><div class="sg-streak-flame">🔥</div><h2 id="sgStreakTitle">Серия переписки</h2><div class="sg-streak-current" id="sgStreakCurrent">0</div><div class="sg-streak-caption">дней подряд</div><div class="sg-streak-best" id="sgStreakBest">Лучшая серия: 0 дней</div><div class="sg-streak-achievements" id="sgStreakAchievements"></div><p id="sgStreakHint"></p></section>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.sg-streak-close'))modal.classList.remove('show')})}
  const person=chats.find(c=>String(c.id)==='dm-'+String(peerId));
  modal.querySelector('#sgStreakTitle').textContent='Серия с '+(person?.name||'другом');
  modal.querySelector('#sgStreakCurrent').textContent=String(count);
  modal.querySelector('#sgStreakBest').textContent='Лучшая серия: '+best+' '+(best===1?'день':best>=2&&best<=4?'дня':'дней');
+ modal.querySelector('#sgStreakAchievements').innerHTML=[7,14,30,50,100].map(n=>'<span class="'+(best>=n?'unlocked':'')+'">'+(best>=n?'✓':'🔒')+' '+n+'</span>').join('');
  const today=new Date().toISOString().slice(0,10);
  const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
  const last=row?.last_counted_date;
