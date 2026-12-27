@@ -349,6 +349,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #messages{overscroll-behavior:contain}
 #messages>.empty{min-height:100%;display:grid;place-items:center}
 </style>
+<style id="snow-global-group-create-polish">.sg-create-card .sg-person{background:#0d1b2d;border-color:#263e59}.sg-cover-upload:hover,.sg-avatar-upload:hover{border-color:#70baff}</style>
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
@@ -567,20 +568,17 @@ async function loadGlobalMessages(){
   }
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function reconcileMessageRows(box,rows,make){
+ const near=box.scrollHeight-box.scrollTop-box.clientHeight<100;
+ let day=box.querySelector(':scope > .day');if(!day){day=document.createElement('div');day.className='day';day.textContent='Сегодня';box.prepend(day)}
+ const old=new Map([...box.querySelectorAll(':scope > .msg[data-message-id]')].map(e=>[e.dataset.messageId,e]));
+ const next=[];for(const m of rows){let el=old.get(String(m.id));if(el)old.delete(String(m.id));else{el=make(m);el.dataset.messageId=String(m.id)}next.push(el)}
+ old.forEach(e=>e.remove());let anchor=day.nextElementSibling;for(const el of next){if(el!==anchor)box.insertBefore(el,anchor);anchor=el.nextElementSibling}
+ if(near)box.scrollTop=box.scrollHeight;
+}
 function renderGlobalMessages(rows){
-  if(active!=='global')return;
-  const box=$('#messages');box.innerHTML='';
-  const day=document.createElement('div');day.className='day';day.textContent='Общий чат';box.append(day);
-  rows.forEach(m=>{
-    const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser?.id?' mine':'');
-    const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=m.display_name;
-    const body=document.createElement('div');body.textContent=m.body;
-    const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-    el.append(who,body,tm);
-    addMessageMenu(el,m.body,m.user_id===sbUser?.id?async()=>{if(!confirm('Удалить это сообщение?'))return;const {error}=await sb.from('global_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadGlobalMessages()}:null);
-    box.append(el);
-  });
-  box.scrollTop=box.scrollHeight;
+ if(active!=='global')return;const box=$('#messages');
+ reconcileMessageRows(box,rows,m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser?.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=m.display_name;const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser?.id?async()=>{if(!confirm('Удалить это сообщение?'))return;const {error}=await sb.from('global_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadGlobalMessages()}:null);return el});
 }
 $('#composer').addEventListener('submit',async e=>{
   if(active!=='global')return;
@@ -613,6 +611,12 @@ sb.auth.getSession().then(({data,error})=>{
  .sg-card h2{margin:0 0 12px;font-size:19px}.sg-card input{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--hover);color:var(--text);margin:5px 0 10px}
  .sg-list{display:flex;flex-direction:column;gap:7px;margin:10px 0}.sg-person{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--hover)}
  .sg-person span{flex:1;min-width:0}.sg-person small{display:block;color:var(--muted)}.sg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+ .sg-create-card{width:min(720px,100%);max-height:90dvh;overflow:auto;padding:26px!important;background:linear-gradient(145deg,#111f32,#0d192a)!important}
+ .sg-create-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}.sg-eyebrow{font-size:10px;letter-spacing:1.7px;font-weight:800;color:#69b5ff;margin-bottom:7px}.sg-create-head h2{font-size:25px;margin:0 0 5px}.sg-create-head p{margin:0;color:#8da3bf;font-size:13px}.sg-create-close{width:36px;height:36px;border-radius:11px;background:#1a2c43;border:1px solid #2d4561;color:#c7d9ed;font-size:23px}
+ .sg-cover-upload{height:150px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;overflow:hidden;border:1px dashed #47729c;border-radius:16px;background:linear-gradient(120deg,#172e49,#13243a);color:#d8eaff;cursor:pointer}.sg-cover-upload img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sg-create-grid{display:grid;grid-template-columns:142px minmax(0,1fr);gap:22px;margin-top:22px}.sg-avatar-upload{width:132px;height:132px;border-radius:50%;border:1px dashed #47729c;background:#0a1728;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden;cursor:pointer;color:#dcecff}.sg-avatar-upload img{width:100%;height:100%;object-fit:cover}
+ .sg-create-fields{display:grid;gap:12px;min-width:0}.sg-field{display:grid;gap:6px}.sg-field>span{font-size:12px;font-weight:700;color:#a9bdd5}.sg-field input,.sg-field textarea,.sg-field select{width:100%;padding:11px 12px;border-radius:10px;background:#091626;border:1px solid #2a415e;color:#edf5ff;font:inherit;font-size:13px}.sg-field textarea{resize:vertical;min-height:72px}
+ .sg-members-title,.sg-create-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;color:#dceaff;font-size:13px}.sg-members-title span,.sg-create-footer>span{font-size:11px;color:#829ab7;font-weight:400}.sg-create-footer{border-top:1px solid #263d58;padding-top:16px}
+ @media(max-width:560px){.sg-create-card{padding:18px!important}.sg-create-grid{grid-template-columns:1fr;gap:14px}.sg-avatar-upload{width:104px;height:104px;justify-self:center}.sg-members-title,.sg-create-footer{align-items:flex-start;flex-direction:column}.sg-create-footer .primary{width:100%}}
  .sg-empty{color:var(--muted);padding:12px;text-align:center}.sg-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.sg-tabs button{padding:7px 10px;border-radius:8px;background:var(--hover);border:1px solid var(--line)}
  .sg-person input{width:auto;margin:0}
  `;
@@ -624,9 +628,10 @@ sb.auth.getSession().then(({data,error})=>{
  panel.innerHTML='<div class="sg-card"><h2>Друзья Snow Global</h2><div class="sg-tabs"><button data-tab="friends">Друзья</button><button data-tab="incoming">Входящие</button><button data-tab="outgoing">Отправленные</button></div><div id="sgFriendsContent" class="sg-list"></div><div class="sg-actions"><button class="secondary" id="sgFriendsClose">Закрыть</button></div></div>';
  document.body.append(panel);
  const groupPanel=document.createElement('div');groupPanel.id='groupPanel';groupPanel.className='sg-panel';
- groupPanel.innerHTML='<div class="sg-card"><h2>Создать группу</h2><label class="muted">Название группы</label><input id="sgGroupName" maxlength="60" placeholder="Например, Наша команда"><div class="muted">Добавить можно только подтверждённых друзей.</div><div id="sgGroupFriends" class="sg-list"></div><div class="sg-actions"><button class="secondary" id="sgGroupCancel">Отмена</button><button class="primary" id="sgGroupCreate">Создать группу</button></div></div>';
+ groupPanel.innerHTML='<div class="sg-card sg-create-card"><div class="sg-create-head"><div><div class="sg-eyebrow">SNOW GLOBAL · СООБЩЕСТВО</div><h2>Создать группу</h2><p>Создай пространство для общения своей команды.</p></div><button type="button" class="sg-create-close" id="sgGroupCancel">×</button></div><label class="sg-cover-upload" for="sgGroupCover"><img id="sgGroupCoverPreview" alt="" hidden><span>▧</span><strong>Загрузить обложку</strong><small>Широкое изображение · до 5 МБ</small><input id="sgGroupCover" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><div class="sg-create-grid"><label class="sg-avatar-upload" for="sgGroupAvatar"><img id="sgGroupAvatarPreview" alt="" hidden><strong>＋</strong><small>Аватар</small><input id="sgGroupAvatar" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><div class="sg-create-fields"><label class="sg-field"><span>Название группы *</span><input id="sgGroupName" maxlength="60" placeholder="Например, Snow Team" required></label><label class="sg-field"><span>Описание</span><textarea id="sgGroupDescription" maxlength="500" rows="3" placeholder="Расскажи участникам о группе…"></textarea></label><label class="sg-field"><span>Тип группы</span><select id="sgGroupType"><option value="community">Сообщество</option><option value="gaming">Игровая команда</option><option value="friends">Для друзей</option></select></label></div></div><div class="sg-members-title"><strong>Участники</strong><span>Добавь друзей сейчас или позже</span></div><div id="sgGroupFriends" class="sg-list"></div><div class="sg-create-footer"><span>Создатель группы управляет её настройками.</span><button class="primary" id="sgGroupCreate" type="button">Создать группу →</button></div></div>';
  document.body.append(groupPanel);
  let currentTab='friends', friendCache=[];
+ const previewGroupImage=(i,p)=>{const input=$id(i),img=$id(p);input.addEventListener('change',()=>{const file=input.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){alert('Выбери JPG, PNG или WebP до 5 МБ.');input.value='';return}img.src=URL.createObjectURL(file);img.hidden=false})};previewGroupImage('sgGroupCover','sgGroupCoverPreview');previewGroupImage('sgGroupAvatar','sgGroupAvatarPreview');
  const show=(el)=>el.classList.add('show'),hide=(el)=>el.classList.remove('show');
  const status=(msg)=>{const box=$id('sgFriendsContent');box.innerHTML='';const p=document.createElement('div');p.className='sg-empty';p.textContent=msg;box.append(p)};
  const call=async(name,args)=>{const {data,error}=await sb.rpc(name,args);if(error)throw error;return data};
@@ -701,14 +706,14 @@ sb.auth.getSession().then(({data,error})=>{
      const list=$id('sgGroupFriends');list.innerHTML='';
      if(!friends.length){list.textContent='Сначала добавьте хотя бы одного друга.'}
      friends.forEach(f=>{const label=document.createElement('label');label.className='sg-person';const cb=document.createElement('input');cb.type='checkbox';cb.value=f.person.id;const span=document.createElement('span');span.textContent=f.person.display_name;const small=document.createElement('small');small.textContent=f.person.public_id;span.append(small);label.append(cb,span);list.append(label)});
-     $id('sgGroupName').value='';show(groupPanel);
+     $id('sgGroupName').value='';$id('sgGroupDescription').value='';$id('sgGroupType').value='community';['sgGroupCover','sgGroupAvatar'].forEach(id=>$id(id).value='');['sgGroupCoverPreview','sgGroupAvatarPreview'].forEach(id=>{$id(id).hidden=true;$id(id).removeAttribute('src')});show(groupPanel);
    }catch(e){alert('Не удалось загрузить друзей: '+e.message)}
  }
  $id('sgGroupCancel').onclick=()=>hide(groupPanel);groupPanel.onclick=e=>{if(e.target===groupPanel)hide(groupPanel)};
  $id('sgGroupCreate').onclick=async()=>{
-   const name=$id('sgGroupName').value.trim(),ids=[...$id('sgGroupFriends').querySelectorAll('input:checked')].map(x=>x.value);
-   if(!name){alert('Введите название группы.');return}
-   try{const id=await call('create_group_with_friends',{p_name:name,p_friend_ids:ids});hide(groupPanel);await loadRemoteGroups();selectChat('grp-'+id)}catch(e){alert('Не удалось создать группу: '+e.message)}
+   const name=$id('sgGroupName').value.trim(),description=$id('sgGroupDescription').value.trim(),groupType=$id('sgGroupType').value,ids=[...$id('sgGroupFriends').querySelectorAll('input:checked')].map(x=>x.value),button=$id('sgGroupCreate');if(!name){alert('Введите название группы.');return}
+   const upload=async(file,id,kind)=>{if(!file)return null;const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=id+'/'+kind+'-'+Date.now()+'.'+ext,{error}=await sb.storage.from('snow-group-images').upload(path,file,{contentType:file.type,upsert:true});if(error)throw error;return sb.storage.from('snow-group-images').getPublicUrl(path).data.publicUrl};
+   button.disabled=true;button.textContent='Создаём…';try{const id=await call('create_group_with_friends',{p_name:name,p_friend_ids:ids}),cover=await upload($id('sgGroupCover').files?.[0],id,'cover'),avatar=await upload($id('sgGroupAvatar').files?.[0],id,'avatar'),{error}=await sb.from('chat_groups').update({description,group_type:groupType,...(cover?{cover_url:cover}:{}),...(avatar?{avatar_url:avatar}:{})}).eq('id',id).eq('created_by',sbUser.id);if(error)throw error;hide(groupPanel);await loadRemoteGroups();selectChat('grp-'+id)}catch(e){alert('Не удалось завершить создание группы: '+e.message)}finally{button.disabled=false;button.textContent='Создать группу →'}
  };
  window.sgOpenCreateGroup=openCreateGroup;
  async function loadRemoteGroups(){
@@ -717,12 +722,12 @@ sb.auth.getSession().then(({data,error})=>{
    if(error){console.warn('Group members:',error.message);return}
    const ids=[...new Set((members||[]).map(x=>x.group_id))];
    if(!ids.length)return;
-   const {data:groups,error:ge}=await sb.from('chat_groups').select('id,name,created_by,created_at,avatar_url,description').in('id',ids);
+   const {data:groups,error:ge}=await sb.from('chat_groups').select('id,name,created_by,created_at,avatar_url,cover_url,description,group_type').in('id',ids);
    if(ge){console.warn('Groups:',ge.message);return}
    (groups||[]).forEach(g=>{
      const id='grp-'+g.id;let c=chats.find(x=>x.id===id);
-     if(!c){c={id,name:g.name,initial:(String(g.name||'Группа').trim().charAt(0)||'Г').toLocaleUpperCase('ru-RU'),color:'purple',status:'групповой чат',kind:'groups',messages:[],avatarUrl:g.avatar_url||''};chats.unshift(c)}
-     else{c.name=g.name;c.initial=(String(g.name||'Группа').trim().charAt(0)||'Г').toLocaleUpperCase('ru-RU');c.status='групповой чат';c.kind='groups';c.avatarUrl=g.avatar_url||c.avatarUrl||''}
+     if(!c){c={id,name:g.name,initial:(String(g.name||'Группа').trim().charAt(0)||'Г').toLocaleUpperCase('ru-RU'),color:'purple',status:'групповой чат',kind:'groups',messages:[],avatarUrl:g.avatar_url||'',coverUrl:g.cover_url||'',description:g.description||'',groupType:g.group_type||'community'};chats.unshift(c)}
+     else{c.name=g.name;c.initial=(String(g.name||'Группа').trim().charAt(0)||'Г').toLocaleUpperCase('ru-RU');c.status='групповой чат';c.kind='groups';c.avatarUrl=g.avatar_url||c.avatarUrl||'';c.coverUrl=g.cover_url||c.coverUrl||'';c.description=g.description||'';c.groupType=g.group_type||c.groupType||'community'}
    });
    save();renderList();
  }
@@ -732,12 +737,8 @@ sb.auth.getSession().then(({data,error})=>{
    const box=$id('messages');
    const {data:rows,error}=await sb.from('group_messages').select('id,user_id,body,created_at').eq('group_id',groupId).order('created_at',{ascending:true}).limit(150);
    if(error){box.innerHTML='<div class="empty">Ошибка загрузки: '+escapeHtml(error.message)+'</div>';return}
-   const userIds=[...new Set((rows||[]).map(x=>x.user_id))];
-   const {data:people}=userIds.length?await sb.from('user_profiles').select('id,display_name').in('id',userIds):{data:[]};
-   const names=new Map((people||[]).map(x=>[x.id,x.display_name]));
-   box.innerHTML='';const day=document.createElement('div');day.className='day';day.textContent='Группа';box.append(day);
-   (rows||[]).forEach(m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=names.get(m.user_id)||'Пользователь';const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('group_messages').delete().eq('id',m.id);if(error)alert(error.message);else loadGroupMessages(groupId)}:null);box.append(el)});
-   box.scrollTop=box.scrollHeight;
+   const userIds=[...new Set((rows||[]).map(x=>x.user_id))],{data:people}=userIds.length?await sb.from('user_profiles').select('id,display_name').in('id',userIds):{data:[]},names=new Map((people||[]).map(x=>[x.id,x.display_name]));if(active!=='grp-'+groupId)return;
+   reconcileMessageRows(box,rows||[],m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=names.get(m.user_id)||'Пользователь';const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('group_messages').delete().eq('id',m.id);if(error)alert(error.message);else loadGroupMessages(groupId)}:null);return el});
  }
  const previousSelect=selectChat;
  selectChat=function(id){previousSelect(id);const isGroup=String(id).startsWith('grp-');const chat=chats.find(x=>String(x.id)===String(id));const avatar=$id('headAvatar'),info=$id('profileBtn');if(isGroup){avatar.style.backgroundImage=chat?.avatarUrl?'url("'+chat.avatarUrl+'")':'';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center';avatar.textContent=chat?.avatarUrl?'':(chat?.initial||'Г');info.textContent='⚙';info.title='Настройки группы';loadGroupMessages(String(id).slice(4))}else{avatar.style.backgroundImage='';info.textContent='ⓘ';info.title='Профиль собеседника'}};
@@ -1096,17 +1097,8 @@ sb.auth.getSession().then(({data,error})=>{
    const box=$('#messages');
    const {data,error}=await sb.from('private_messages').select('id,sender_id,recipient_id,body,created_at').or('sender_id.eq.'+sbUser.id+',recipient_id.eq.'+sbUser.id).order('created_at',{ascending:true}).limit(300);
    if(error){box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+escapeHtml(error.message)+'</div>';return}
-   const rows=(data||[]).filter(m=>(m.sender_id===sbUser.id&&m.recipient_id===peerId)||(m.sender_id===peerId&&m.recipient_id===sbUser.id));
-   box.innerHTML='';const day=document.createElement('div');day.className='day';day.textContent='Личная переписка';box.append(day);
-   rows.forEach(m=>{
-     const el=document.createElement('div');el.className='msg'+(m.sender_id===sbUser.id?' mine':'');
-     const body=document.createElement('div');body.textContent=m.body;
-     const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-     el.append(body,tm);
-     addMessageMenu(el,m.body,m.sender_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('private_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadPrivateMessages(peerId)}:null);
-     box.append(el);
-   });
-   box.scrollTop=box.scrollHeight;
+   const rows=(data||[]).filter(m=>(m.sender_id===sbUser.id&&m.recipient_id===peerId)||(m.sender_id===peerId&&m.recipient_id===sbUser.id));if(active!==dmName(peerId))return;
+   reconcileMessageRows(box,rows,m=>{const el=document.createElement('div');el.className='msg'+(m.sender_id===sbUser.id?' mine':'');const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(body,tm);addMessageMenu(el,m.body,m.sender_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('private_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadPrivateMessages(peerId)}:null);return el});
  }
  const composer=$('#composer');
  composer.addEventListener('submit',async e=>{
