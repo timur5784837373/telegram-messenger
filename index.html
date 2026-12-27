@@ -1762,6 +1762,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
 <script id="sg-social-upgrade">
 (()=>{
  const $id=id=>document.getElementById(id);
+ const previousFeedItems=$id('sgFeedItems');if(previousFeedItems){const cleanFeedItems=previousFeedItems.cloneNode(false);previousFeedItems.replaceWith(cleanFeedItems)}
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const PROFILE_KEY='snow_global_profile_v1';
  const localProfile=()=>{try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}')}catch{return {}}};
