@@ -175,6 +175,175 @@ html,body{height:100%;min-height:100%;overflow:hidden}
  .top>#newBtn{width:36px;height:36px;margin:0}
 }
 </style>
+
+<style id="snow-global-dark-premium-v1">
+/* Snow Global — Dark Premium visual system. CSS-only: existing markup and app logic stay intact. */
+:root{
+ --blue:#4b9cff;--bg:#080f1c;--panel:#0e1929;--surface:#122238;--surface-2:#172a43;
+ --text:#edf4ff;--muted:#8fa3bd;--line:rgba(164,190,224,.13);--hover:rgba(126,169,224,.09);
+ --bubble:#173b5c;--incoming:#14243a;--shadow:0 18px 55px rgba(0,0,0,.28);
+ --accent:#68b4ff;--gold:#a9cfff;
+ color-scheme:dark;
+}
+body,body.dark{
+ --bg:#080f1c;--panel:#0e1929;--text:#edf4ff;--muted:#8fa3bd;--line:rgba(164,190,224,.13);
+ --hover:rgba(126,169,224,.09);--bubble:#173b5c;--incoming:#14243a;
+ background:#080f1c;color:var(--text);
+}
+*{box-sizing:border-box}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.005em}
+body::before{opacity:.035!important;animation:none!important}
+button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #65adff!important;outline-offset:2px}
+.app{
+ width:min(100%,1600px);height:calc(100dvh - 28px);margin:14px auto;
+ grid-template-columns:minmax(310px,360px) minmax(0,1fr);
+ background:var(--panel);border:1px solid rgba(164,190,224,.13);border-radius:22px;
+ overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.42)
+}
+.sidebar{background:linear-gradient(180deg,#101d30 0%,#0d1828 100%);border-right:1px solid var(--line)}
+.top{height:76px;padding:0 16px;gap:10px;border-bottom:1px solid var(--line)}
+.top .iconbtn{width:38px;height:38px;border-radius:12px;color:#a9bdd7;font-size:19px}
+.top .iconbtn:hover{background:#1b304a;color:#fff}
+.brand{font-size:18px!important;font-weight:760;color:#f0f6ff!important;letter-spacing:-.45px!important}
+.brand::before{content:"";display:inline-block;width:8px;height:8px;margin:0 10px 2px 1px;border-radius:50%;background:#58aaff;box-shadow:0 0 15px #429dff}
+#authBtn{height:34px!important;padding:0 11px!important;border-radius:10px!important;background:#172b44!important;border:1px solid #294563!important;color:#cfe5ff!important;font-size:12px!important}
+#authBtn:hover{background:#203b5c!important;border-color:#4b91d2!important}
+#newBtn{background:#1a3553;color:#b9dcff;border:1px solid #2a4b70}
+#newBtn:hover{background:#24486e;color:#fff}
+.search{padding:14px 14px 12px}
+.search input,.id-search input{
+ width:100%;height:42px;padding:0 15px;border-radius:12px;background:#0a1525;
+ border:1px solid #20344d;color:#eaf3ff;font-size:13px;transition:border-color .18s,box-shadow .18s
+}
+.search input:focus,.id-search input:focus{border-color:#438ed1;box-shadow:0 0 0 3px #398bff1a}
+.search input::placeholder,.id-search input::placeholder{color:#7187a2}
+.filters{padding:2px 13px 12px;gap:5px}
+.filter{padding:8px 11px;border-radius:9px;color:#8298b3;font-size:12px;font-weight:600}
+.filter:hover{background:#1a2c43;color:#dcecff}
+.filter.active{background:#1c3c5f;color:#83c2ff;box-shadow:inset 0 0 0 1px #376a9b55}
+.chatlist{padding:4px 9px 14px;scrollbar-width:thin;scrollbar-color:#29415e transparent}
+#chatlist .chatrow{
+ min-height:76px;padding:11px 12px;gap:12px;border:1px solid transparent;border-radius:14px;
+ margin:3px 0;background:transparent
+}
+#chatlist .chatrow:hover{background:#172940;border-color:#263e5a}
+#chatlist .chatrow.active{background:linear-gradient(105deg,#193a5d,#172d47);border-color:#31577c;box-shadow:inset 3px 0 #55aaff}
+#chatlist .chatrow .avatar{width:48px;height:48px;font-size:17px;box-shadow:0 0 0 1px #ffffff12}
+#chatlist .chatrow .chatname{font-size:14px;font-weight:680;color:#e7f0fc}
+#chatlist .chatrow .preview{font-size:12px;color:#8da2bd;margin-top:5px}
+#chatlist .chatrow .time{font-size:10px;color:#7187a2}
+.main{background:#091321}
+.chathead{
+ height:76px;flex:none;padding:0 25px;gap:14px;background:rgba(15,28,45,.96);
+ border-bottom:1px solid var(--line);backdrop-filter:blur(16px)
+}
+#headAvatar{width:43px;height:43px;box-shadow:0 0 0 3px #ffffff0b}
+.headinfo{display:flex;flex-direction:column;gap:3px}
+.headname{font-size:15px;font-weight:720;letter-spacing:-.15px;color:#f1f6ff}
+.status{font-size:12px;color:#829ab7}
+#profileBtn{width:39px;height:39px;border-radius:12px;background:#172b43;border:1px solid #29435f;color:#a9d4ff}
+#profileBtn:hover{background:#203b5b;color:#fff;border-color:#4b8ac4}
+.messages{
+ padding:28px clamp(18px,5vw,76px);gap:12px;
+ background:radial-gradient(ellipse at 50% 0%,rgba(38,91,143,.16),transparent 58%),linear-gradient(145deg,#0b1727,#091321 72%)
+}
+.day{padding:6px 13px;border-radius:20px;background:#152a42;border:1px solid #29425f;color:#9eb8d5;font-size:11px;font-weight:650}
+.msg{
+ max-width:min(72%,640px);padding:11px 14px 8px;border-radius:15px 15px 15px 5px;
+ background:linear-gradient(145deg,#172b43,#14243a);border:1px solid #ffffff0b;
+ color:#e6effb;box-shadow:0 5px 16px #02091633;line-height:1.5
+}
+.msg.mine{
+ background:linear-gradient(145deg,#1d4b70,#183d5b);border:1px solid #4d8cbd35;
+ border-radius:15px 15px 5px 15px;color:#f2f8ff
+}
+.msgtime{font-size:10px;color:#8ea8c3;margin-top:5px}
+.message-dots{background:#1b3450;border:1px solid #355372;color:#b9d9f8;border-radius:9px}
+.message-dots:hover{background:#285078;color:#fff}
+.message-menu{background:#13253b;border:1px solid #34516f;border-radius:12px;box-shadow:0 14px 35px #0008}
+.message-menu button{color:#e8f2ff}
+.message-menu button:hover{background:#203b59}
+.composerwrap{padding:14px 24px 20px;background:linear-gradient(180deg,#091321,#0b1727)}
+.composer{
+ min-height:58px;padding:7px 9px 7px 13px;gap:10px;border-radius:17px;
+ background:#111f32;border:1px solid #263e59;box-shadow:0 9px 28px #02091655
+}
+.composer:focus-within{border-color:#397eb8;box-shadow:0 0 0 3px #398bff16,0 9px 28px #02091655}
+.composer textarea{min-height:42px;padding:11px 5px;color:#edf5ff;font-size:14px}
+.composer textarea::placeholder{color:#7188a4}
+#attachBtn{width:38px;height:38px;border-radius:11px;color:#9bb9d8}
+#attachBtn:hover{background:#203a56;color:#fff}
+.send{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#5aabff,#347ed0);box-shadow:0 5px 15px #287bd044;color:#fff}
+.send:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.empty{color:#8198b4;font-size:14px}
+.modalbg{background:rgba(2,8,17,.76);backdrop-filter:blur(9px);z-index:10030}
+.modal,.profile-modal,.sg-settings-card{
+ background:#111f32!important;color:#eaf2ff!important;border:1px solid #2a415e!important;
+ border-radius:20px!important;box-shadow:0 24px 80px #000a!important
+}
+.modal{padding:25px}
+.modal h2,.sg-settings-card h2{color:#f1f6ff;letter-spacing:-.4px}
+.modal input,.profile-modal input:not([type=file]),.profile-modal textarea{
+ background:#0b1727!important;border:1px solid #2a415e!important;color:#eef5ff!important;border-radius:11px!important
+}
+.modal input:focus,.profile-modal input:focus,.profile-modal textarea:focus{border-color:#4b9cff!important}
+.primary{background:linear-gradient(145deg,#58aaff,#347dce)!important;color:white!important;border:1px solid #62b3ff55!important;border-radius:11px!important;box-shadow:0 5px 16px #287bd033}
+.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.secondary{background:#1a304a!important;border:1px solid #35516f!important;color:#dcecff!important;border-radius:11px!important}
+.secondary:hover{background:#24415f!important}
+.profile-banner{background:radial-gradient(circle at 78% 10%,#83caff55,transparent 36%),linear-gradient(125deg,#18395a,#245985 55%,#142b46)!important}
+.profile-section-title{color:#83c2ff!important}
+.profile-idrow{background:#0b1727!important;border-color:#2a415e!important}
+.profile-idrow strong{color:#8bc7ff!important}
+.profile-note{color:#8198b4!important;border-color:#263e59!important}
+.profile-avatar{border-color:#111f32!important}
+.sg-setting{border-color:#263e59!important}
+.sg-setting select{background:#0b1727!important;border-color:#2a415e!important;color:#eaf2ff!important;border-radius:10px}
+.sg-setting input{accent-color:#58aaff}
+#sgSettingsBtn{background:#172c44!important;border:1px solid #29445f!important;color:#acd5ff!important;border-radius:11px!important}
+#sgSettingsBtn:hover{background:#21405f!important}
+.sg-quick-card,.message-menu{color:#eaf2ff}
+.friends-tools{background:transparent}
+.id-find{background:linear-gradient(145deg,#58aaff,#347dce)!important;color:#fff!important;border-radius:11px!important}
+.id-result{background:#12243a!important;border-color:#2b4563!important;color:#eaf2ff!important;border-radius:12px}
+.chatlist,.messages,.sg-settings-card,.profile-modal,.modal{scrollbar-width:thin;scrollbar-color:#294765 transparent}
+@media(min-width:701px) and (max-width:1050px){
+ .app{grid-template-columns:310px minmax(0,1fr)}
+ .messages{padding-left:28px;padding-right:28px}
+}
+@media(max-width:700px){
+ body{background:#080f1c}
+ .app{width:100%;height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none}
+ .sidebar,.main{position:absolute;inset:0}
+ .top{height:64px;padding:0 10px;gap:5px}
+ .brand{font-size:15px!important;letter-spacing:-.3px!important}
+ .top .iconbtn{width:34px;height:36px}
+ #authBtn{height:30px!important;padding:0 7px!important;font-size:11px!important}
+ #sidebarProfileBtn{width:33px;height:33px;min-width:33px}
+ #newBtn{width:35px;height:36px}
+ .search{padding:11px 12px 10px}
+ .filters{padding:1px 10px 10px;gap:4px}
+ .filter{padding:8px 10px;font-size:11px}
+ #chatlist .chatrow{min-height:70px;padding:9px 10px;margin:2px 0}
+ #chatlist .chatrow .avatar{width:45px;height:45px}
+ .chathead{height:62px;padding:0 12px;gap:9px}
+ #headAvatar{width:39px;height:39px}
+ .messages{padding:17px 12px;gap:10px}
+ .msg{max-width:88%;padding:10px 12px}
+ .message-menu-wrap{left:-30px}
+ .composerwrap{padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+ .composer{min-height:54px;border-radius:15px}
+ .send{width:40px;height:40px}
+ .modalbg{padding:12px}
+ .modal{padding:20px}
+ .profile-modal{max-height:90dvh}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
