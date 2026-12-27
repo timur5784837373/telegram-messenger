@@ -379,6 +379,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .profile-modal .profile-actions{display:grid;grid-template-columns:1fr 1fr}.profile-modal #saveProfile{grid-column:1/-1}
 @media(max-width:420px){.profile-modal{padding-left:16px;padding-right:16px}.profile-modal .profile-actions{display:grid;grid-template-columns:1fr 1fr}.profile-modal #saveProfile{grid-column:1/-1}}
 </style>
+
+<link rel="stylesheet" href="./styles/tokens.css?v=1">
+<link rel="stylesheet" href="./styles/base.css?v=1">
+<link rel="stylesheet" href="./styles/layout.css?v=1">
+<link rel="stylesheet" href="./styles/components.css?v=1">
 </head>
 <body><div class="app" id="app">
 <aside class="sidebar"><div class="top"><button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button><button class="iconbtn" id="sgSettingsBtn" type="button" aria-label="Настройки" title="Настройки">⚙</button><div class="brand">Snow Global</div><button id="authBtn" type="button" title="Войти или зарегистрироваться" aria-label="Войти или зарегистрироваться" onclick="document.getElementById('authModal').classList.add('show')">Войти</button><button class="profile-button" id="sidebarProfileBtn" type="button" title="Мой профиль" aria-label="Открыть мой профиль"><span class="profile-button-fallback">П</span></button><button class="iconbtn" id="newBtn" title="Новое сообщение">Новый чат</button></div>
