@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snow-global-offline-v7';
+const CACHE_NAME = 'snow-global-offline-v8';
 self.addEventListener('install', event => { self.skipWaiting(); });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
