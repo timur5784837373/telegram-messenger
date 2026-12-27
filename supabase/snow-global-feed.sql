@@ -27,6 +27,7 @@ create policy "sg users delete own feed comments" on public.feed_post_comments
 
 -- Existing user_profiles table is extended; existing columns are preserved.
 alter table public.user_profiles add column if not exists public_id text;
+alter table public.user_profiles add column if not exists avatar_url text;
 alter table public.user_profiles add column if not exists bio text not null default '';
 alter table public.user_profiles add column if not exists banner_url text;
 create unique index if not exists user_profiles_public_id_unique
