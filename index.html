@@ -435,7 +435,7 @@ function addMessageMenu(el, text, deleteAction){
   wrap.append(trigger,menu);el.append(wrap);
 }
 document.addEventListener('click',e=>{if(!e.target.closest('.message-menu-wrap'))document.querySelectorAll('.message-menu.show').forEach(x=>x.classList.remove('show'))});
-function renderMessages(){let c=chats.find(x=>x.id===active),box=$('#messages');box.innerHTML='';if(!c){box.innerHTML='<div class="empty">Выберите чат, чтобы начать общение</div>';return}let day=document.createElement('div');day.className='day';day.textContent='Сегодня';box.append(day);c.messages.forEach(m=>{let el=document.createElement('div');el.className='msg'+(m.mine?' mine':'');let t=document.createElement('div');t.textContent=m.text;let tm=document.createElement('div');tm.className='msgtime';tm.textContent=m.time+(m.mine?' ✓✓':'');el.append(t,tm);addMessageMenu(el,m.text,m.mine?()=>{if(!confirm('Удалить это сообщение?'))return;let idx=c.messages.indexOf(m);if(idx>=0)c.messages.splice(idx,1);save();renderMessages();renderList()}:null);box.append(el)});box.scrollTop=box.scrollHeight}
+function renderMessages(){let c=chats.find(x=>x.id===active),box=$('#messages');box.innerHTML='';if(!c){box.innerHTML='<div class="empty">Выберите чат, чтобы начать общение</div>';return}let day=document.createElement('div');day.className='day';day.textContent='Сегодня';box.append(day);c.messages.forEach(m=>{let el=document.createElement('div');el.className='msg'+(m.mine?' mine':'');let t=document.createElement('div');t.textContent=m.text;let tm=document.createElement('div');tm.className='msgtime';tm.textContent=m.time+(m.mine?' ✓✓':'');el.append(t,tm);addMessageMenu(el,m.text,m.mine?()=>{let idx=c.messages.indexOf(m);if(idx>=0)c.messages.splice(idx,1);save();renderMessages();renderList()}:null);box.append(el)});box.scrollTop=box.scrollHeight}
 $('#composer').addEventListener('submit',e=>{e.preventDefault();let input=$('#messageInput'),value=input.value.trim(),c=chats.find(x=>x.id===active);if(!value||!c)return;c.messages.push({text:value,mine:true,time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});input.value='';input.style.height='40px';save();renderMessages();renderList()});
 $('#messageInput').addEventListener('input',e=>{e.target.style.height='40px';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});
 function openModal(){$('#newName').value='';$('#modalbg').classList.add('show');$('#newName').focus()}
@@ -613,7 +613,7 @@ function reconcileMessageRows(box,rows,make){
 }
 function renderGlobalMessages(rows){
  if(active!=='global')return;const box=$('#messages');
- reconcileMessageRows(box,rows,m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser?.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=m.display_name;const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser?.id?async()=>{if(!confirm('Удалить это сообщение?'))return;const {error}=await sb.from('global_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadGlobalMessages()}:null);return el});
+ reconcileMessageRows(box,rows,m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser?.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=m.display_name;const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser?.id?async()=>{const {error}=await sb.from('global_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadGlobalMessages()}:null);return el});
 }
 $('#composer').addEventListener('submit',async e=>{
   if(active!=='global')return;
@@ -773,7 +773,7 @@ sb.auth.getSession().then(({data,error})=>{
    const {data:rows,error}=await sb.from('group_messages').select('id,user_id,body,created_at').eq('group_id',groupId).order('created_at',{ascending:true}).limit(150);
    if(error){box.innerHTML='<div class="empty">Ошибка загрузки: '+escapeHtml(error.message)+'</div>';return}
    const userIds=[...new Set((rows||[]).map(x=>x.user_id))],{data:people}=userIds.length?await sb.from('user_profiles').select('id,display_name').in('id',userIds):{data:[]},names=new Map((people||[]).map(x=>[x.id,x.display_name]));if(active!=='grp-'+groupId)return;
-   reconcileMessageRows(box,rows||[],m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=names.get(m.user_id)||'Пользователь';const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('group_messages').delete().eq('id',m.id);if(error)alert(error.message);else loadGroupMessages(groupId)}:null);return el});
+   reconcileMessageRows(box,rows||[],m=>{const el=document.createElement('div');el.className='msg'+(m.user_id===sbUser.id?' mine':'');const who=document.createElement('div');who.style.cssText='font-size:11px;font-weight:700;color:#f6d88c;margin-bottom:3px';who.textContent=names.get(m.user_id)||'Пользователь';const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(who,body,tm);addMessageMenu(el,m.body,m.user_id===sbUser.id?async()=>{const {error}=await sb.from('group_messages').delete().eq('id',m.id);if(error)alert(error.message);else loadGroupMessages(groupId)}:null);return el});
  }
  const previousSelect=selectChat;
  selectChat=function(id){previousSelect(id);const isGroup=String(id).startsWith('grp-');const isGlobal=id==='global';const chat=chats.find(x=>String(x.id)===String(id));const avatar=$id('headAvatar'),info=$id('profileBtn');avatar.innerHTML='';if(isGroup){avatar.style.backgroundImage=chat?.avatarUrl?'url("'+chat.avatarUrl+'")':'';avatar.style.backgroundSize='cover';avatar.style.backgroundPosition='center';avatar.textContent=chat?.avatarUrl?'':(chat?.initial||'Г');info.textContent='⚙';info.title='Настройки группы';loadGroupMessages(String(id).slice(4))}else if(isGlobal){avatar.style.backgroundImage='';avatar.innerHTML='<svg class="sg-global-group-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19"/><path d="M16 5.3a3 3 0 0 1 0 5.8M17 13.4a4.3 4.3 0 0 1 3.5 4.3V19"/></svg>';info.textContent='ⓘ';info.title='Общий чат'}else{avatar.style.backgroundImage='';avatar.textContent=chat?.initial||'';info.textContent='ⓘ';info.title='Профиль собеседника'}};
@@ -1083,16 +1083,22 @@ sb.auth.getSession().then(({data,error})=>{
    }
    save();renderList();
  };
- menu.querySelector('#chatMenuDelete').onclick=()=>{
+ menu.querySelector('#chatMenuDelete').onclick=async()=>{
    const id=String(menu.dataset.chatId||selectedId||'');
    if(!id)return;
    const item=chats.find(c=>String(c.id)===id);
    if(!item)return;
    selectedId=id;selectedName=item.name||'чат';
    closeMenu();
-   dialog.querySelector('#chatDeleteTitle').textContent='Удалить чат «'+selectedName+'»?';
-   dialog.querySelector('#chatDeleteText').textContent=id.startsWith('grp-')?'Ты выйдешь из этой группы, и она исчезнет из списка чатов.':'Чат исчезнет из твоего списка.';
-   dialog.classList.add('show');
+   const button=menu.querySelector('#chatMenuDelete');
+   button.disabled=true;
+   try{await hideChat(id)}
+   catch(err){
+     const note=document.createElement('div');
+     note.textContent=err.message||'Не удалось удалить чат.';
+     note.style.cssText='position:fixed;z-index:9999;left:16px;right:16px;bottom:24px;padding:12px 14px;border:1px solid #b94b5a;background:#251923;color:#fff;border-radius:12px;text-align:center';
+     document.body.append(note);setTimeout(()=>note.remove(),3500);
+   }finally{button.disabled=false}
  };
  dialog.querySelector('#chatDeleteCancel').onclick=()=>dialog.classList.remove('show');
  dialog.querySelector('#chatDeleteConfirm').onclick=async()=>{
@@ -1133,7 +1139,7 @@ sb.auth.getSession().then(({data,error})=>{
    const {data,error}=await sb.from('private_messages').select('id,sender_id,recipient_id,body,created_at').or('sender_id.eq.'+sbUser.id+',recipient_id.eq.'+sbUser.id).order('created_at',{ascending:true}).limit(300);
    if(error){box.innerHTML='<div class="empty">Не удалось загрузить сообщения: '+escapeHtml(error.message)+'</div>';return}
    const rows=(data||[]).filter(m=>(m.sender_id===sbUser.id&&m.recipient_id===peerId)||(m.sender_id===peerId&&m.recipient_id===sbUser.id));if(active!==dmName(peerId))return;
-   reconcileMessageRows(box,rows,m=>{const el=document.createElement('div');el.className='msg'+(m.sender_id===sbUser.id?' mine':'');const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(body,tm);addMessageMenu(el,m.body,m.sender_id===sbUser.id?async()=>{if(!confirm('Удалить сообщение?'))return;const {error}=await sb.from('private_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadPrivateMessages(peerId)}:null);return el});
+   reconcileMessageRows(box,rows,m=>{const el=document.createElement('div');el.className='msg'+(m.sender_id===sbUser.id?' mine':'');const body=document.createElement('div');body.textContent=m.body;const tm=document.createElement('div');tm.className='msgtime';tm.textContent=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});el.append(body,tm);addMessageMenu(el,m.body,m.sender_id===sbUser.id?async()=>{const {error}=await sb.from('private_messages').delete().eq('id',m.id);if(error)alert('Не удалось удалить: '+error.message);else loadPrivateMessages(peerId)}:null);return el});
  }
  const composer=$('#composer');
  composer.addEventListener('submit',async e=>{
@@ -1713,7 +1719,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
  items.addEventListener('click',async e=>{
   const like=e.target.closest('[data-like]'),del=e.target.closest('[data-delete]');
   if(like){if(!sbUser){alert('Войдите в аккаунт.');return}const id=like.dataset.like,activeLike=like.classList.contains('liked');const res=activeLike?await sb.from('feed_post_likes').delete().eq('post_id',id).eq('user_id',sbUser.id):await sb.from('feed_post_likes').insert({post_id:id,user_id:sbUser.id});if(res.error)alert('Ошибка реакции: '+res.error.message);else load()}
-  if(del&&confirm('Удалить публикацию?')){const {error}=await sb.from('feed_posts').delete().eq('id',del.dataset.delete);if(error)alert('Не удалось удалить: '+error.message);else load()}
+  if(del){const {error}=await sb.from('feed_posts').delete().eq('id',del.dataset.delete);if(error)alert('Не удалось удалить: '+error.message);else load()}
  });
  window.SnowGlobalFeed={open,close,load};
  // Emoji picker: insert selected symbol at cursor in the message field.
@@ -1895,7 +1901,7 @@ body.sg-font-small{font-size:14px}body.sg-font-large{font-size:17px}
     countNode.classList.toggle('liked',!active);countNode.textContent='♥ '+Math.max(0,count+(active?-1:1));
    }
   }
-  if(del&&confirm('Удалить публикацию?')){
+  if(del){
    const {error}=await sb.from('feed_posts').delete().eq('id',del.dataset.delete);
    if(error)alert(error.message);else del.closest('.sg-feed-post')?.remove();
   }
