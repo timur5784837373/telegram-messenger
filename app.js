@@ -507,7 +507,7 @@ sb.auth.getSession().then(({data,error})=>{
 (()=>{
  const $=s=>document.querySelector(s);
  const style=document.createElement('style');
- style.textContent=".chatrow{position:relative;padding-right:42px}.chat-delete{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#ff9da4;background:#d94b5518;font-size:19px;z-index:2;cursor:pointer}.voice-record{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#243b55;color:#f6d88c;font-size:19px;border:1px solid #ffffff20}.voice-record.recording{background:#b93449;color:#fff;animation:voicePulse 1.2s infinite}.voice-record:disabled{opacity:.5}@keyframes voicePulse{50%{box-shadow:0 0 0 7px #df596333}}.voice-player{display:flex;align-items:center;gap:10px;min-width:190px;max-width:min(280px,70vw);padding:4px 2px}.voice-play{width:38px;height:38px;flex:none;border-radius:50%;background:#229ed9;color:#fff;display:grid;place-items:center}.voice-track{flex:1;min-width:0}.voice-track audio{display:none}.voice-caption{font-size:11px;color:var(--muted);margin-top:2px}@media(max-width:700px){.chat-delete{right:5px}.voice-player{max-width:68vw}}";
+ style.textContent=".chatrow{position:relative;padding-right:42px}.chat-delete{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#ff9da4;background:#d94b5518;font-size:19px;z-index:2;cursor:pointer}.voice-record{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#243b55;color:#f6d88c;font-size:19px;border:1px solid #ffffff20}.voice-record.recording{background:#b93449;color:#fff;animation:voicePulse 1.2s infinite}.voice-record:disabled{opacity:.5}@keyframes voicePulse{50%{box-shadow:0 0 0 7px #df596333}}.voice-player{display:flex;align-items:center;gap:10px;min-width:190px;max-width:min(280px,70vw);padding:4px 2px}.voice-play{width:38px;height:38px;flex:none;border-radius:50%;background:#229ed9;color:#fff;display:grid;place-items:center}.voice-track{flex:1;min-width:0}.voice-track audio{display:none}.voice-seek{display:block;width:100%;height:4px;accent-color:#229ed9;cursor:pointer}.voice-caption{font-size:11px;color:var(--muted);margin-top:2px}@media(max-width:700px){.chat-delete{right:5px}.voice-player{max-width:68vw}}";
  document.head.append(style);
  const hiddenChatKey='sg_hidden_chats_v1';
  const getHidden=()=>{try{return new Set(JSON.parse(localStorage.getItem(hiddenChatKey)||'[]'))}catch(_){return new Set()}};
@@ -580,23 +580,49 @@ sb.auth.getSession().then(({data,error})=>{
      }catch(e){alert('Нет доступа к микрофону: '+(e.message||e))}
    }else if(recorder&&recorder.state!=='inactive'){recorder.stop()}
  };
- const parseVoice=value=>{const m=String(value||'').match(/^VOICE:([^|]+)\|(\d+)/);return m?{path:m[1],duration:Number(m[2])}:null};
+ const parseVoice=value=>{const m=String(value||'').match(/^VOICE:([^|]+)\\|(\\d+)/);return m?{path:m[1],duration:Number(m[2])}:null};
+ const formatDuration=value=>{const n=Math.max(0,Math.floor(Number(value)||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
  async function patchVoicePlayers(){
    const nodes=[...$('#messages').querySelectorAll('.msg')];
    for(const node of nodes){
-     const textNode=[...node.children].find(n=>n.textContent.startsWith('VOICE:'));
+     const textNode=[...node.children].find(n=>/^VOICE:/.test(n.textContent.trim()));
      if(!textNode||node.querySelector('.voice-player'))continue;
-     const voice=parseVoice(textNode.textContent);if(!voice)continue;
+     const voice=parseVoice(textNode.textContent.trim());if(!voice)continue;
      const player=document.createElement('div');player.className='voice-player';
      const button=document.createElement('button');button.type='button';button.className='voice-play';button.textContent='▶';button.title='Воспроизвести';
      const track=document.createElement('div');track.className='voice-track';
-     const audio=document.createElement('audio');audio.controls=false;audio.preload='none';
-     const caption=document.createElement('div');caption.className='voice-caption';caption.textContent='Голосовое сообщение · '+Math.floor(voice.duration/60)+':'+String(voice.duration%60).padStart(2,'0');
-     track.append(audio,caption);player.append(button,track);textNode.replaceWith(player);
-     const result=await sb.storage.from('voice-messages').createSignedUrl(voice.path,3600);
-     if(result.error){caption.textContent='Аудио недоступно: '+result.error.message;button.disabled=true;continue}
-     audio.src=result.data.signedUrl;button.onclick=()=>{if(audio.paused)audio.play().catch(()=>{});else audio.pause()};
-     audio.onplay=()=>button.textContent='Ⅱ';audio.onpause=()=>button.textContent='▶';audio.onended=()=>button.textContent='▶';
+     const audio=document.createElement('audio');audio.controls=false;audio.preload='metadata';
+     const seek=document.createElement('input');seek.type='range';seek.min='0';seek.max=String(Math.max(1,voice.duration));seek.value='0';seek.className='voice-seek';seek.setAttribute('aria-label','Перемотка голосового сообщения');
+     const caption=document.createElement('div');caption.className='voice-caption';caption.textContent='Голосовое сообщение · '+formatDuration(voice.duration);
+     track.append(seek,caption,audio);player.append(button,track);textNode.replaceWith(player);
+     button.disabled=true;caption.textContent='Загрузка аудио…';
+     try{
+       const result=await sb.storage.from('voice-messages').createSignedUrl(voice.path,3600);
+       if(result.error)throw result.error;
+       audio.src=result.data.signedUrl;audio.load();button.disabled=false;
+       caption.textContent='Голосовое сообщение · '+formatDuration(voice.duration);
+     }catch(error){
+       caption.textContent='Аудио недоступно. '+(error.message||'Не удалось открыть файл.');
+       button.disabled=true;seek.disabled=true;continue;
+     }
+     button.onclick=()=>{
+       if(audio.paused)audio.play().catch(error=>{caption.textContent='Не удалось воспроизвести аудио: '+(error.message||'ошибка')});
+       else audio.pause();
+     };
+     audio.onplay=()=>{button.textContent='Ⅱ';button.title='Пауза'};
+     audio.onpause=()=>{button.textContent='▶';button.title='Воспроизвести'};
+     audio.onended=()=>{button.textContent='▶';button.title='Воспроизвести';seek.value='0';caption.textContent='Голосовое сообщение · '+formatDuration(voice.duration)};
+     audio.ontimeupdate=()=>{
+       if(Number.isFinite(audio.currentTime))seek.value=String(audio.currentTime);
+       const total=Number.isFinite(audio.duration)?audio.duration:voice.duration;
+       caption.textContent=formatDuration(audio.currentTime)+' / '+formatDuration(total);
+     };
+     audio.onerror=()=>{
+       caption.textContent='Формат аудио не поддерживается браузером или файл недоступен.';
+       button.disabled=true;seek.disabled=true;
+     };
+     seek.oninput=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=Math.min(Number(seek.value),audio.duration)};
+     audio.onloadedmetadata=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)seek.max=String(audio.duration)};
    }
  }
  const observer=new MutationObserver(()=>{patchVoicePlayers()});
