@@ -1568,3 +1568,67 @@ if ('serviceWorker' in navigator) {
 })();
 
 ;(()=>{const addLabels=()=>{document.querySelectorAll('img:not([alt])').forEach(i=>i.alt='');document.querySelectorAll('button:not([aria-label])').forEach(b=>{const t=(b.title||b.innerText||'').trim().replace(/\s+/g,' ');if(t)b.setAttribute('aria-label',t.slice(0,100));});};addLabels();document.addEventListener('visibilitychange',()=>document.body.classList.toggle('snow-paused',document.hidden));if(document.hidden)document.body.classList.add('snow-paused');})();
+
+/* SNOW MESSENGER: private-chat presence indicator */
+(()=>{
+ const presenceStyle=document.createElement('style');
+ presenceStyle.textContent=".chat-presence{display:inline-flex;align-items:center;gap:5px;margin-left:7px;font-size:10px;font-weight:500;color:var(--muted);white-space:nowrap;vertical-align:middle}.chat-presence-dot{width:7px;height:7px;border-radius:50%;background:#7d8998;display:inline-block;flex:none}.chat-presence.online{color:#55c995}.chat-presence.online .chat-presence-dot{background:#55d69a;box-shadow:0 0 0 3px #55d69a20}#headStatus.presence-online{color:#55c995}#headStatus.presence-offline{color:var(--muted)}";
+ document.head.append(presenceStyle);
+ const presenceCache=new Map();
+ let requestNo=0;
+ const relativeLastSeen=value=>{
+  if(!value)return 'был(а) недавно';
+  const date=new Date(value),age=Date.now()-date.getTime();
+  if(!Number.isFinite(date.getTime())||age<0)return 'был(а) недавно';
+  if(age<60000)return 'был(а) только что';
+  if(age<3600000)return 'был(а) '+Math.floor(age/60000)+' мин. назад';
+  if(age<86400000)return 'был(а) '+Math.floor(age/3600000)+' ч. назад';
+  return 'был(а) '+date.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+ };
+ const getPresenceLabel=row=>{
+  if(!row)return {online:false,label:'был(а) недавно'};
+  const seen=row.last_seen?new Date(row.last_seen).getTime():0;
+  const online=row.show_online!==false&&seen>0&&Date.now()-seen<120000;
+  return {online,label:row.show_online===false?'был(а) недавно':relativeLastSeen(row.last_seen)};
+ };
+ const paintPresence=()=>{
+  document.querySelectorAll('#chatlist .chatrow').forEach(row=>{
+   const id=row.dataset.chatId||'';
+   if(!id.startsWith('dm-'))return;
+   const name=row.querySelector('.chatname');
+   if(!name)return;
+   let badge=row.querySelector('.chat-presence');
+   if(!badge){badge=document.createElement('span');badge.className='chat-presence';name.after(badge)}
+   const p=getPresenceLabel(presenceCache.get(id.slice(3)));
+   badge.classList.toggle('online',p.online);
+   badge.innerHTML='<i class="chat-presence-dot"></i><span></span>';
+   badge.querySelector('span').textContent=p.online?'онлайн':p.label;
+  });
+  const activeId=String(active||'');
+  if(activeId.startsWith('dm-')){
+   const p=getPresenceLabel(presenceCache.get(activeId.slice(3)));
+   const status=document.getElementById('headStatus');
+   if(status){status.textContent=p.online?'в сети':p.label;status.classList.toggle('presence-online',p.online);status.classList.toggle('presence-offline',!p.online)}
+  }
+ };
+ const refreshPresence=async()=>{
+  if(typeof sb==='undefined'||!sb||typeof sbUser==='undefined'||!sbUser)return;
+  const peers=[...new Set(chats.filter(c=>String(c.id).startsWith('dm-')).map(c=>String(c.id).slice(3)).filter(Boolean))];
+  if(!peers.length)return;
+  const ticket=++requestNo;
+  try{
+   const {data,error}=await sb.from('user_profiles').select('id,show_online,last_seen').in('id',peers);
+   if(error){console.warn('Не удалось обновить статус собеседников:',error.message);return}
+   if(ticket!==requestNo)return;
+   (data||[]).forEach(row=>presenceCache.set(String(row.id),row));
+   paintPresence();
+  }catch(error){console.warn('Ошибка статусов онлайн:',error)}
+ };
+ const baseRenderList=renderList;
+ renderList=function(){baseRenderList();requestAnimationFrame(paintPresence);refreshPresence()};
+ const baseSelectChat=selectChat;
+ selectChat=function(id){baseSelectChat(id);paintPresence();if(String(id).startsWith('dm-'))refreshPresence()};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPresence()});
+ setInterval(()=>{refreshPresence();paintPresence()},45000);
+ refreshPresence();
+})();
